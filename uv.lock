@@ -3367,7 +3367,7 @@ wheels = [
 
 [[package]]
 name = "roboflow"
-version = "1.5.1"
+version = "1.7.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "certifi" },
@@ -3391,9 +3391,9 @@ dependencies = [
     { name = "typer" },
     { name = "urllib3" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/0c/17/8c0bdea403ab0dfb23ddca60fe4bec81ff06f356d09049122f5474dc5d7b/roboflow-1.5.1.tar.gz", hash = "sha256:0d764b99391a21eb8077ec2575d2052b794ee1a3fe6d626e61fd5f60a16aeb0a", size = 295047, upload-time = "2026-09-24T14:01:22.189Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/84/24/beb241cd148d5d342a06211365d2a9def902c2e74291a983238480068c70/roboflow-1.7.4.tar.gz", hash = "sha256:8539dff3a72c6e4cf2d88ce42da67dde399470baba37be4c4b66e0bae2c2d244", size = 371749, upload-time = "2026-11-24T22:33:41.36Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f5/1e/0f8ca092a843d50da77a24cec96e828a684d963310abc0ee229a61647fb4/roboflow-1.5.1-py3-none-any.whl", hash = "sha256:327f6b1acc4f773c37ccef6da6b53ae22f3c4e66072cfeaf7919bc0c3e3170bb", size = 324598, upload-time = "2026-09-24T14:01:20.051Z" },
+    { url = "https://files.pythonhosted.org/packages/55/48/5be829cef8dd74707aee564fbf8e0c7c89be2cf4cfdc411159e810808b26/roboflow-1.7.4-py3-none-any.whl", hash = "sha256:5ac91b3da0abcc712c224d244b992cbabadbf8689f5d922230a88222b724ff5e", size = 387806, upload-time = "2026-11-24T22:33:39.784Z" },
 ]
 
 [[package]]
