@@ -5,8 +5,8 @@
 - Pose augmentation no longer shifts keypoints one pixel off their boxes under flips and 90-degree rotations: Albumentations maps keypoints as pixel indices but YOLO boxes as continuous coordinates, so keypoints now round-trip through the pixel-centre convention.
 - Pose pipelines keep flips, transposes and D4 for single-keypoint datasets, and strip D4 (which samples flips) for multi-keypoint datasets along with the other flip transforms.
 
-### Added
-- `poles_fused_pose` augmentation profile for geovision fused R,G,NIR pole keypoint tiles.
+### Changed
+- Only the generic `general_detection` and `minimal` augmentation profiles ship in `configs/augmentation_profiles/`; other profiles there are treated as local and ignored by git.
 
 ## [7.0.0] - 2026-11-15
 

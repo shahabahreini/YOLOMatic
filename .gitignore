@@ -163,3 +163,8 @@ skills-lock.json
 audits/
 docs/superpowers/
 plans/
+
+# Augmentation profiles are private/local except the generic ones
+configs/augmentation_profiles/*
+!configs/augmentation_profiles/general_detection.yaml
+!configs/augmentation_profiles/minimal.yaml
