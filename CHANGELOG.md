@@ -114,7 +114,9 @@ Releases 6.1.0-6.4.0 are described in the git history.
 ### Removed
 - Stray repository clutter (accidental log dumps and downloaded model weights at the project root).
 
-## [Unreleased] - 2026-06-10
+## [v5.2.0] - 2026-06-11
+
+Covers v5.1.0 (2026-06-03) through v5.2.1 (2026-06-16).
 
 ### Added
 - Added support for YOLO pose estimation tasks (YOLO26-pose, YOLOv11-pose, YOLOv8-pose model families).

@@ -40,6 +40,10 @@ def on_config(config):
             "downloadUrl": f"{REPO}/releases",
             "installUrl": f"{site}getting-started/install/",
             "codeRepository": REPO,
+            "releaseNotes": f"{site}changelog/",
+            "sameAs": [REPO, f"{REPO}/releases"],
+            "isAccessibleForFree": True,
+            "inLanguage": "en",
             "license": "https://www.apache.org/licenses/LICENSE-2.0",
             "image": f"{site}assets/showreel/poster.jpg",
             "screenshot": f"{site}assets/screenshots/wizard-configure-model.png",
@@ -61,6 +65,8 @@ def on_config(config):
             "@context": "https://schema.org",
             "@type": "WebSite",
             "name": "YOLOmatic",
+            "description": config.site_description,
+            "inLanguage": "en",
             "url": site,
         },
     ]
@@ -125,5 +131,22 @@ def on_page_markdown(markdown, page, config, files):
             "author": AUTHOR,
             "publisher": {"@type": "Organization", "name": "YOLOmatic", "url": config.site_url},
             "about": "Computer vision model training with YOLOmatic",
+            "inLanguage": "en",
+            "isPartOf": {"@type": "WebSite", "name": "YOLOmatic", "url": config.site_url},
         }
     return markdown
+
+
+def on_post_page(output, page, config):
+    """Material's social plugin titles the homepage share card with the bare site name;
+    use the descriptive home title instead so link previews and AI crawlers get context."""
+    if page.is_homepage:
+        title = config.extra.get("home_title")
+        if title:
+            for prop in ('property="og:title"', 'property="twitter:title"', 'name="twitter:title"'):
+                output = re.sub(
+                    rf'(<meta {prop} content=")[^"]*(")',
+                    lambda m: m.group(1) + title.replace('"', "&quot;") + m.group(2),
+                    output,
+                )
+    return output

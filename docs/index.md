@@ -1,5 +1,6 @@
 ---
-description: "Terminal app for training computer-vision models: configure, train, benchmark and export YOLO26, YOLO11, YOLOv8, RF-DETR, SAM 3.1 and Detectron2."
+title: "YOLOmatic: YOLO, RF-DETR and SAM 3.1 training in the terminal"
+description: "Terminal app to configure, train, benchmark and export YOLO26, YOLOv12, YOLO11, RF-DETR, SAM 3.1 and Detectron2 detection, segmentation and pose models."
 ---
 
 # YOLOmatic

@@ -11,6 +11,7 @@ yolomatic
 ```
 
 Current version: 7.0.1. Python 3.12 or 3.13 on Linux, macOS or Windows.
+Release history: [Changelog](https://shahabahreini.github.io/YOLOMatic/changelog/) · [GitHub Releases](https://github.com/shahabahreini/YOLOMatic/releases)
 
 Full LLM context: [llms-full.txt](https://shahabahreini.github.io/YOLOMatic/llms-full.txt)
 

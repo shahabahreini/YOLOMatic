@@ -1,4 +1,5 @@
 ---
+title: "Contributing to YOLOmatic: setup, tests and pull requests"
 description: "Development setup, testing, style, commit conventions, and pull request guidance for YOLOmatic contributors."
 ---
 

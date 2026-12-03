@@ -1,5 +1,5 @@
 site_name: YOLOmatic
-site_description: Terminal app for training computer-vision models. Configure, train, benchmark and export YOLO26, YOLOv12, YOLO11, YOLOv8, RF-DETR, SAM 3.1 and Detectron2 locally.
+site_description: Terminal app to configure, train, benchmark and export YOLO26, YOLOv12, YOLO11, RF-DETR, SAM 3.1 and Detectron2 detection, segmentation and pose models.
 site_author: Shahab Bahreini Jangjoo
 site_url: https://shahabahreini.github.io/YOLOMatic/
 repo_url: https://github.com/shahabahreini/YOLOMatic
@@ -63,7 +63,8 @@ markdown_extensions:
   - pymdownx.details
   - pymdownx.highlight
   - pymdownx.inlinehilite
-  - pymdownx.snippets
+  - pymdownx.snippets:
+      check_paths: true  # fail the strict build if an included file goes missing
   - pymdownx.superfences:
       custom_fences:
         - name: mermaid
