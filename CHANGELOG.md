@@ -1,3 +1,13 @@
+## [Unreleased]
+
+### Fixed
+- Pose augmentation output now writes `flip_idx` to data.yaml (the source mapping, or `[0]` for single-keypoint datasets). Without it Ultralytics silently disables `fliplr` and `flipud` for pose training.
+- Pose augmentation no longer shifts keypoints one pixel off their boxes under flips and 90-degree rotations: Albumentations maps keypoints as pixel indices but YOLO boxes as continuous coordinates, so keypoints now round-trip through the pixel-centre convention.
+- Pose pipelines keep flips, transposes and D4 for single-keypoint datasets, and strip D4 (which samples flips) for multi-keypoint datasets along with the other flip transforms.
+
+### Added
+- `poles_fused_pose` augmentation profile for geovision fused R,G,NIR pole keypoint tiles.
+
 ## [7.0.0] - 2026-11-15
 
 A hardening release: dozens of correctness and data-safety fixes, honest exit

@@ -601,21 +601,48 @@ def build_bbox_pipeline(profile):
 
 # Geometric flips/transposes reorder left/right keypoints, but albumentations does
 # not permute keypoints by ``flip_idx``. Applying them would corrupt symmetric pose
-# keypoints, so they are stripped from pose pipelines.
-_POSE_UNSAFE_TRANSFORMS = {"HorizontalFlip", "VerticalFlip", "Flip", "Transpose"}
+# keypoints, so they are stripped from pose pipelines. D4 samples flips and
+# transposes too. A single keypoint has no left/right partner, so nothing is
+# stripped when ``kpt_shape[0] == 1``.
+_POSE_UNSAFE_TRANSFORMS = {"HorizontalFlip", "VerticalFlip", "Flip", "Transpose", "D4"}
 
 
-def build_pose_pipeline(profile):
+def read_flip_idx(dataset_path: Path, num_keypoints: int) -> list[int] | None:
+    """Return the ``flip_idx`` Ultralytics needs to flip pose labels, else None.
+
+    Ultralytics silently disables ``fliplr`` and ``flipud`` for a pose dataset
+    whose data.yaml has no ``flip_idx``. A valid source mapping is kept; a
+    single-keypoint dataset gets the identity ``[0]``.
+    """
+    for name in ("data.yaml", "dataset.yaml"):
+        yaml_path = dataset_path / name
+        if not yaml_path.exists():
+            continue
+        try:
+            with open(yaml_path, encoding="utf-8") as handle:
+                meta = yaml.safe_load(handle) or {}
+        except Exception:
+            break
+        flip_idx = meta.get("flip_idx")
+        if isinstance(flip_idx, (list, tuple)) and sorted(int(i) for i in flip_idx) == list(range(num_keypoints)):
+            return [int(i) for i in flip_idx]
+        break
+    return [0] if num_keypoints == 1 else None
+
+
+def build_pose_pipeline(profile, kpt_shape: tuple[int, int] | None = None):
     """A.Compose pipeline for YOLO pose (bbox + keypoint handling).
 
     Flip/transpose transforms are dropped because keypoint index reindexing
-    (``flip_idx``) is not tracked; all other transforms are kept.
+    (``flip_idx``) is not tracked; all other transforms are kept. Single-keypoint
+    datasets keep them, since a lone keypoint has nothing to reindex.
     """
     A = _import_albumentations()
+    unsafe = set() if kpt_shape is not None and kpt_shape[0] == 1 else _POSE_UNSAFE_TRANSFORMS
     safe_cfgs = []
     stripped = False
     for cfg in profile.transforms:
-        if cfg.get("enabled", False) and cfg.get("name", "") in _POSE_UNSAFE_TRANSFORMS:
+        if cfg.get("enabled", False) and cfg.get("name", "") in unsafe:
             stripped = True
             continue
         safe_cfgs.append(cfg)
@@ -725,14 +752,18 @@ def _augment_pose(
     results: list[tuple[np.ndarray, list[list[float]], list[list[float]], list[int]]] = []
 
     # Flatten keypoints to absolute (x, y) with parallel visibility + object index.
+    # Albumentations treats keypoints as pixel indices (a flip maps x to W - 1 - x)
+    # but YOLO boxes as continuous coordinates (x to W - x). Keypoints are moved to
+    # the pixel-centre convention and back, or every flip/rotation shifts them one
+    # pixel off the box they label.
     flat_xy: list[tuple[float, float]] = []
     flat_vis: list[float] = []
     flat_obj: list[int] = []
     for obj_idx, kpts in enumerate(keypoints):
         for j in range(k):
             base = j * ndim
-            x = kpts[base] * W
-            y = kpts[base + 1] * H
+            x = kpts[base] * W - 0.5
+            y = kpts[base + 1] * H - 0.5
             v = kpts[base + 2] if ndim == 3 else 2.0
             flat_xy.append((x, y))
             flat_vis.append(v)
@@ -760,6 +791,7 @@ def _augment_pose(
             kpts_by_obj: dict[int, list[float]] = {}
             for idx, (x, y) in enumerate(out_kpts):
                 obj_idx = flat_obj[idx] if idx < len(flat_obj) else 0
+                x, y = x + 0.5, y + 0.5
                 inside = 0.0 <= x <= aW and 0.0 <= y <= aH
                 nx = min(1.0, max(0.0, x / aW)) if aW else 0.0
                 ny = min(1.0, max(0.0, y / aH)) if aH else 0.0
@@ -797,7 +829,7 @@ def _initialize_augmentation_worker(
     cv2 = _get_cv2()
     cv2.setNumThreads(1)
     if annotation_format == "yolo_pose":
-        pipeline = build_pose_pipeline(profile)
+        pipeline = build_pose_pipeline(profile, kpt_shape)
     elif annotation_format == "yolo_seg":
         pipeline = build_seg_pipeline(profile)
     else:
@@ -1466,6 +1498,9 @@ def _write_augmented_output(ctx: dict[str, Any]) -> dict[str, int]:
         data_yaml_content["test"] = "test/images"
     if write_as_pose and kpt_shape is not None:
         data_yaml_content["kpt_shape"] = [kpt_shape[0], kpt_shape[1]]
+        flip_idx = read_flip_idx(source_dataset_path, kpt_shape[0])
+        if flip_idx is not None:
+            data_yaml_content["flip_idx"] = flip_idx
     if write_as_semantic:
         # Dense masks live in a sibling "masks/" directory next to each split's
         # "images/" directory. Pixels are raw class indices (see yolomatic.utils.semantic):

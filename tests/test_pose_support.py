@@ -228,6 +228,59 @@ class AugmentationPoseTests(unittest.TestCase):
         self.assertNotIn("HorizontalFlip", names)
         self.assertIn("RandomBrightnessContrast", names)
 
+    def test_build_pose_pipeline_strips_d4_for_multi_keypoint(self) -> None:
+        from yolomatic.augmentation.engine import build_pose_pipeline
+
+        class _Profile:
+            transforms = [{"name": "D4", "enabled": True, "p": 1.0}]
+
+        names = [type(t).__name__ for t in build_pose_pipeline(_Profile(), (17, 3)).transforms]
+        self.assertNotIn("D4", names)
+
+    def test_build_pose_pipeline_keeps_flips_for_single_keypoint(self) -> None:
+        from yolomatic.augmentation.engine import build_pose_pipeline
+
+        class _Profile:
+            transforms = [
+                {"name": "D4", "enabled": True, "p": 1.0},
+                {"name": "HorizontalFlip", "enabled": True, "p": 0.5},
+            ]
+
+        names = [type(t).__name__ for t in build_pose_pipeline(_Profile(), (1, 3)).transforms]
+        self.assertIn("D4", names)
+        self.assertIn("HorizontalFlip", names)
+
+    def test_d4_keeps_keypoint_centred_in_its_box(self) -> None:
+        from yolomatic.augmentation.engine import _augment_pose, build_pose_pipeline
+
+        class _Profile:
+            transforms = [{"name": "D4", "enabled": True, "p": 1.0}]
+
+        pipeline = build_pose_pipeline(_Profile(), (1, 3))
+        img = np.zeros((1024, 1024, 3), dtype=np.uint8)
+        # Off-centre and asymmetric, so every D4 outcome moves the point.
+        bboxes = [[0.2, 0.7, 0.0625, 0.0625]]
+        keypoints = [[0.2, 0.7, 2.0]]
+        seen = set()
+        for _img, aug_bb, aug_kp, _cls in _augment_pose(img, bboxes, keypoints, [0], pipeline, 40, (1, 3)):
+            cx, cy = aug_bb[0][0], aug_bb[0][1]
+            seen.add((round(cx, 3), round(cy, 3)))
+            self.assertAlmostEqual(aug_kp[0][0] * 1024, cx * 1024, places=3)
+            self.assertAlmostEqual(aug_kp[0][1] * 1024, cy * 1024, places=3)
+        self.assertGreaterEqual(len(seen), 6)
+
+    def test_read_flip_idx(self) -> None:
+        from yolomatic.augmentation.engine import read_flip_idx
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertEqual(read_flip_idx(root, 1), [0])
+            self.assertIsNone(read_flip_idx(root, 2))
+            (root / "data.yaml").write_text("kpt_shape: [2, 3]\nflip_idx: [1, 0]\n", encoding="utf-8")
+            self.assertEqual(read_flip_idx(root, 2), [1, 0])
+            (root / "data.yaml").write_text("kpt_shape: [2, 3]\nflip_idx: [0]\n", encoding="utf-8")
+            self.assertIsNone(read_flip_idx(root, 2))
+
     def test_augment_pose_preserves_keypoint_count(self) -> None:
         from yolomatic.augmentation.engine import _augment_pose, build_pose_pipeline
 
