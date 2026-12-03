@@ -16,8 +16,8 @@ abstract: >-
   SAM 3.1 and Detectron2 models for object detection, instance and semantic
   segmentation and pose estimation, with hardware-aware configuration for
   CUDA, Apple Silicon (MPS) and CPU.
-version: 7.0.0
-date-released: 2026-11-15
+version: 7.0.1
+date-released: 2026-12-03
 keywords:
   - YOLO
   - YOLO26

@@ -51,7 +51,7 @@ YOLOmatic supports Python 3.12 and 3.13 (`>=3.12,<3.14`).
 For end users:
 
 ```sh
-uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.0.0
+uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.0.1
 yolomatic
 ```
 
@@ -77,7 +77,7 @@ CUDA repairs on Windows, prefer `.venv\Scripts\python.exe -m pip ...` instead of
 `uv run pip ...` so `uv` does not resync the environment back to the locked
 state.
 
-For tool installs on Windows, use `uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.0.0`.
+For tool installs on Windows, use `uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.0.1`.
 This avoids source-building ONNX dependencies that do not publish Python 3.13
 Windows wheels.
 

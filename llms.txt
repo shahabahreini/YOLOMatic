@@ -6,11 +6,11 @@
 Install (latest release, from GitHub; not on PyPI yet):
 
 ```sh
-uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.0.0
+uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.0.1
 yolomatic
 ```
 
-Current version: 7.0.0. Python 3.12 or 3.13 on Linux, macOS or Windows.
+Current version: 7.0.1. Python 3.12 or 3.13 on Linux, macOS or Windows.
 
 Full LLM context: [llms-full.txt](https://shahabahreini.github.io/YOLOMatic/llms-full.txt)
 

@@ -1,4 +1,4 @@
-## [Unreleased]
+## [7.0.1] - 2026-12-03
 
 ### Fixed
 - Pose augmentation output now writes `flip_idx` to data.yaml (the source mapping, or `[0]` for single-keypoint datasets). Without it Ultralytics silently disables `fliplr` and `flipud` for pose training.
@@ -6,6 +6,7 @@
 - Pose pipelines keep flips, transposes and D4 for single-keypoint datasets, and strip D4 (which samples flips) for multi-keypoint datasets along with the other flip transforms.
 
 ### Changed
+- All locked dependencies upgraded (`uv lock --upgrade`), including Ultralytics 8.4.226, Transformers 5.25.1, huggingface-hub 2.5.0 and RF-DETR 1.12.1. RF-DETR's `onnx` extra no longer pulls in onnxsim, onnx-graphsurgeon or polygraphy.
 - Only the generic `general_detection` and `minimal` augmentation profiles ship in `configs/augmentation_profiles/`; other profiles there are treated as local and ignored by git.
 
 ## [7.0.0] - 2026-11-15

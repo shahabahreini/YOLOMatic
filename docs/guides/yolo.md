@@ -7,7 +7,7 @@ description: "Practical YOLOmatic workflow guide for model selection, training c
 
 > Practical workflow guide — model selection, deployment scenarios, training configuration, export options, and operational reference.
 
-**YOLOmatic Version:** 7.0.0
+**YOLOmatic Version:** 7.0.1
 **Last Updated:** November 15, 2026
 **Status:** Fully Supported and Integrated
 

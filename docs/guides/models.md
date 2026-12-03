@@ -7,7 +7,7 @@ description: "Complete reference for YOLOmatic model families, benchmarks, task 
 
 > Complete reference for all model families supported by YOLOmatic — architectures, benchmarks, task support, and selection guidance.
 
-**YOLOmatic Version:** 7.0.0
+**YOLOmatic Version:** 7.0.1
 **Last Updated:** November 15, 2026
 
 ---

@@ -6,11 +6,11 @@
 Install (latest release, from GitHub; not on PyPI yet):
 
 ```sh
-uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.0.0
+uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.0.1
 yolomatic
 ```
 
-Current version: 7.0.0. Python 3.12 or 3.13 on Linux, macOS or Windows.
+Current version: 7.0.1. Python 3.12 or 3.13 on Linux, macOS or Windows.
 Showreel (40 s video): https://shahabahreini.github.io/YOLOMatic/assets/showreel/yolomatic-showreel.mp4
 
 Repository development:
@@ -116,7 +116,7 @@ through the Roboflow upload workflow.
   author = {Bahreini Jangjoo, Shahab},
   title = {{YOLOmatic}: automated computer-vision training CLI for YOLO, RF-DETR, SAM, and Detectron2},
   year = {2026},
-  version = {7.0.0},
+  version = {7.0.1},
   license = {Apache-2.0},
   url = {https://github.com/shahabahreini/YOLOMatic},
   note = {Python CLI/TUI for configuring, training, fine-tuning, predicting, benchmarking, and uploading computer-vision models}

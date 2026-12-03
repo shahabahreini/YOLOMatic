@@ -8,7 +8,7 @@ description: "Start YOLOmatic, generate a training config, train a model, and ru
 ## 30-Second Path
 
 ```sh
-uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.0.0
+uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.0.1
 yolomatic
 ```
 

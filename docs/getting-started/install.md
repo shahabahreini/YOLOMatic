@@ -12,12 +12,12 @@ YOLOmatic supports Python 3.12 and 3.13.
 YOLOmatic is installed from its GitHub releases (it is not on PyPI yet):
 
 ```sh
-uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.0.0
+uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.0.1
 yolomatic
 ```
 
-Replace `v7.0.0` with any [release tag](https://github.com/shahabahreini/YOLOMatic/releases),
-or drop `@v7.0.0` to install the latest `main`.
+Replace `v7.0.1` with any [release tag](https://github.com/shahabahreini/YOLOMatic/releases),
+or drop `@v7.0.1` to install the latest `main`.
 
 ## Optional Extras
 
@@ -35,7 +35,7 @@ opt-in:
 | `all` | Everything above | |
 
 ```sh
-uv tool install --python 3.12 "yolomatic[export,clearml] @ git+https://github.com/shahabahreini/YOLOMatic@v7.0.0"
+uv tool install --python 3.12 "yolomatic[export,clearml] @ git+https://github.com/shahabahreini/YOLOMatic@v7.0.1"
 ```
 
 A missing extra is reported with the exact command to install it.

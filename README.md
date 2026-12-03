@@ -28,7 +28,7 @@ A terminal app for the whole computer-vision training loop. Pick a model from a 
 ### Start here
 
 ```sh
-uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.0.0
+uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.0.1
 yolomatic
 ```
 
@@ -75,7 +75,7 @@ Pretrained weights download on first use. The [models guide](https://shahabahrei
 The base install trains, predicts and benchmarks. Add extras for the features you need:
 
 ```sh
-uv tool install --python 3.12 "yolomatic[export,sam] @ git+https://github.com/shahabahreini/YOLOMatic@v7.0.0"
+uv tool install --python 3.12 "yolomatic[export,sam] @ git+https://github.com/shahabahreini/YOLOMatic@v7.0.1"
 ```
 
 | Extra | Adds |

@@ -22,7 +22,7 @@ description: "Every YOLOmatic command and flag: train, predict, export, prepare,
 | `yolomatic-export` | Export a trained model (`--weight`) to deployment formats |
 | `yolomatic-augment` | Offline Albumentations augmentation wizard |
 
-All commands are available as `uv run <command>` from the repository root, or directly after `uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.0.0`.
+All commands are available as `uv run <command>` from the repository root, or directly after `uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.0.1`.
 
 ## `yolomatic <command>`
 
