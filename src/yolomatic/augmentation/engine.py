@@ -1487,7 +1487,7 @@ def _write_augmented_output(ctx: dict[str, Any]) -> dict[str, int]:
         task_field = "segment"
     else:
         task_field = "detect"
-    data_yaml_content = {
+    data_yaml_content: dict[str, Any] = {
         "train": "train/images",
         "val":   "valid/images",
         "nc":    len(class_names),
