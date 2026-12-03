@@ -9,6 +9,8 @@ on:
       - "README.md"
       - "CHANGELOG.md"
       - "CONTRIBUTING.md"
+      - "llms.txt"
+      - "llms-full.txt"
       - "pyproject.toml"
       - ".github/workflows/docs.yml"
   pull_request:
@@ -43,3 +45,24 @@ jobs:
       - name: Deploy
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: uvx --from "mkdocs>=1.6" --with "mkdocs-material[imaging]>=9.5" --with "pymdown-extensions>=10.8" mkdocs gh-deploy --force
+      # Tell IndexNow search engines (Bing, Yandex, Seznam, Naver) the docs changed.
+      # The key file is served from the host root (repo shahabahreini.github.io); the
+      # key is public by design. Non-fatal: a ping failure must not fail the deploy.
+      - name: Notify IndexNow
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.INDEXNOW_KEY != ''
+        continue-on-error: true
+        env:
+          INDEXNOW_KEY: ${{ vars.INDEXNOW_KEY }}
+        run: |
+          sleep 90  # let GitHub Pages publish the new build first
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+          host = "shahabahreini.github.io"
+          key = os.environ["INDEXNOW_KEY"]
+          sitemap = urllib.request.urlopen(f"https://{host}/YOLOMatic/sitemap.xml", timeout=30).read().decode()
+          urls = re.findall(r"<loc>\s*(.*?)\s*</loc>", sitemap)
+          body = json.dumps({"host": host, "key": key, "keyLocation": f"https://{host}/{key}.txt", "urlList": urls}).encode()
+          req = urllib.request.Request("https://api.indexnow.org/indexnow", data=body,
+                                       headers={"Content-Type": "application/json; charset=utf-8"})
+          print("IndexNow:", urllib.request.urlopen(req, timeout=30).status, "for", len(urls), "URLs")
+          PY

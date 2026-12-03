@@ -15,6 +15,15 @@
   <link rel="shortcut icon" href="{{ 'assets/favicon/favicon.ico' | url }}">
   <link rel="apple-touch-icon" sizes="180x180" href="{{ 'assets/favicon/apple-touch-icon.png' | url }}">
   <link rel="manifest" href="{{ 'assets/favicon/site.webmanifest' | url }}">
+  {#- Search-console ownership tokens (mkdocs.yml extra.site_verification); rendered only when set -#}
+  {% if page and page.is_homepage and config.extra.site_verification %}
+    {% if config.extra.site_verification.google %}
+  <meta name="google-site-verification" content="{{ config.extra.site_verification.google }}">
+    {% endif %}
+    {% if config.extra.site_verification.bing %}
+  <meta name="msvalidate.01" content="{{ config.extra.site_verification.bing }}">
+    {% endif %}
+  {% endif %}
   {#- Structured data, built in docs/overrides/hooks.py -#}
   {% if page and page.is_homepage %}
     {% for item in config.extra.jsonld_home %}
