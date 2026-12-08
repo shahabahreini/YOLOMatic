@@ -117,7 +117,7 @@ export = [
   "rfdetr[onnx]>=1.6.5.post0,<2",
   "openvino>=2024.0.0",
   "ncnn>=1.0.3",
-  "tensorflow>=2.16,<2.22; sys_platform != 'win32'",
+  "tensorflow>=2.16,<2.23; sys_platform != 'win32'",
   "coremltools>=7.1.0; sys_platform != 'win32'",
 ]
 # TensorRT engines (NVIDIA GPUs on Linux/Windows).
