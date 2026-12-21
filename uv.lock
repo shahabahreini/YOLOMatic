@@ -471,7 +471,7 @@ wheels = [
 
 [[package]]
 name = "clearml"
-version = "2.4.1"
+version = "2.4.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "attrs" },
@@ -491,7 +491,7 @@ dependencies = [
     { name = "urllib3" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/3a/20/b0dadd44c4df284c3bac6d9d25514fdff8072e836a6b633339524bdfd0f1/clearml-2.4.1-py2.py3-none-any.whl", hash = "sha256:0294e168afeaf39b9d2fc3c42df1f5018e52f232c4e9c5db7452733cde96a29b", size = 1445962, upload-time = "2026-12-10T16:32:58.008Z" },
+    { url = "https://files.pythonhosted.org/packages/4c/29/65aef3ed592f0ab2d53fead54792f5ac4e8fdd0baa632470e3eb7e8255cb/clearml-2.4.2-py2.py3-none-any.whl", hash = "sha256:aaeb99a6781673e566e088c26f3d5a0e43327b395bfbbc13257a087f9c56dcf1", size = 1447215, upload-time = "2026-12-13T11:58:54.403Z" },
 ]
 
 [[package]]
