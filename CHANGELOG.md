@@ -1,3 +1,12 @@
+## [7.0.2] - 2026-12-25
+
+### Fixed
+- The dataset check before training no longer warns "every label file is empty (background only)" for semantic datasets that use PNG masks. It now warns when the masks themselves contain no class.
+- That check no longer takes about half an hour, with nothing on screen, on large mask datasets: OpenCV is imported once instead of once per mask (52,823 masks: about 27 minutes before, 27 seconds now). Training prints a line when the check starts.
+
+### Changed
+- All locked dependencies upgraded (`uv lock --upgrade`), including Ultralytics 8.4.258, RF-DETR 1.14.0, huggingface-hub 2.8.0 and supervision 0.34.2.
+
 ## [7.0.1] - 2026-12-03
 
 ### Fixed
