@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import cv2
 import numpy as np
@@ -118,6 +119,50 @@ class ValidateWellFormedDatasetTest(unittest.TestCase):
             report = validate_dataset(dataset)
             self.assertTrue(report.ok, report.errors)
             self.assertEqual(report.label_style, "mask")
+
+    def test_warns_only_when_every_mask_is_background(self) -> None:
+        # (nc in data.yaml, mask values, warns). Multi-class background is the last index.
+        cases = [
+            (1, [0, 1], False),
+            (1, [0, 255], True),
+            (3, [0, 2], False),
+            (3, [2, 2], True),
+        ]
+        for nc, mask_values, warns in cases:
+            with self.subTest(nc=nc, mask_values=mask_values), tempfile.TemporaryDirectory() as temp_dir:
+                dataset = _build(
+                    Path(temp_dir), "semantic", [""] * len(mask_values), nc=nc,
+                    extra={"masks_dir": "masks"}, mask_values=mask_values,
+                )
+                report = validate_dataset(dataset)
+                self.assertTrue(report.ok, report.errors)
+                self.assertEqual(any("every mask is empty" in w for w in report.warnings), warns)
+                self.assertEqual(len(report.warnings), int(warns))
+
+    def test_imports_opencv_once_for_all_masks(self) -> None:
+        # import_cv2 costs ~30 ms; per mask that was half an hour on a 50k-tile dataset.
+        with tempfile.TemporaryDirectory() as temp_dir:
+            dataset = _build(
+                Path(temp_dir), "semantic", [""] * 5, nc=1,
+                extra={"masks_dir": "masks"}, mask_values=[1] * 5,
+            )
+            with patch("yolomatic.utils.ml_dependencies.import_cv2", return_value=cv2) as importer:
+                self.assertTrue(validate_dataset(dataset).ok)
+            self.assertEqual(importer.call_count, 1)
+
+    def test_reports_bad_masks_in_image_order(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            dataset = _build(
+                Path(temp_dir), "semantic", [""] * 4, nc=1,
+                extra={"masks_dir": "masks"}, mask_values=[1, 9, 1, 8],
+            )
+            masks = dataset / "train" / "masks"
+            (masks / "i0.png").unlink()
+            (masks / "i2.png").write_bytes(b"not a png")
+            errors = validate_dataset(dataset).errors
+            self.assertEqual([e.split(".")[0] for e in errors], ["i0", "i1", "i2", "i3"])
+            self.assertIn("no mask at", errors[0])
+            self.assertIn("could not be decoded", errors[2])
 
 
 class ValidateMalformedDatasetTest(unittest.TestCase):
