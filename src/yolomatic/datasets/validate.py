@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import os
 from collections.abc import Iterable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -37,6 +39,7 @@ class SplitReport:
     labels: int = 0
     masks: int = 0
     empty_labels: int = 0
+    empty_masks: int = 0
     annotations: int = 0
 
 
@@ -274,16 +277,14 @@ def validate_dataset(
         split_report.images = len(images)
         found_any = found_any or bool(images)
 
-        for image_path in images:
-            if label_style == "mask":
-                mask_path = _sibling_path(image_path, str(masks_dir), ".png")
-                if not mask_path.is_file():
-                    errors.add("missing-mask", f"{image_path.name}: no mask at {mask_path}")
-                    continue
-                split_report.masks += 1
-                _check_mask(mask_path, max_value, errors)
-                continue
+        if label_style == "mask":
+            # Binary masks keep background at 0; multi-class ones as the last class.
+            background = 0 if num_classes <= 1 else max_value
+            _check_masks(images, str(masks_dir), max_value, background, split_report, errors)
+            report.splits.append(split_report)
+            continue
 
+        for image_path in images:
             label_path = _sibling_path(image_path, "labels", ".txt")
             if not label_path.is_file():
                 errors.add("missing-label", f"{image_path.name}: no label file at {label_path}")
@@ -318,7 +319,12 @@ def validate_dataset(
     for split_report in report.splits:
         if split_report.images and not (split_report.labels or split_report.masks):
             report.errors.append(f"Split '{split_report.name}' has images but no labels.")
-        elif split_report.images and split_report.empty_labels == split_report.labels:
+        elif split_report.masks and split_report.empty_masks == split_report.masks:
+            warnings.add(
+                "all-empty",
+                f"Split '{split_report.name}': every mask is empty (background only).",
+            )
+        elif split_report.labels and split_report.empty_labels == split_report.labels:
             warnings.add(
                 "all-empty",
                 f"Split '{split_report.name}': every label file is empty (background only).",
@@ -329,31 +335,74 @@ def validate_dataset(
     return report
 
 
-def _check_mask(mask_path: Path, max_value: int, errors: _Collector) -> None:
-    """Confirm a dense mask's pixel values are class indices Ultralytics can consume."""
+def _check_masks(
+    images: list[Path],
+    masks_dir: str,
+    max_value: int,
+    background: int,
+    split_report: SplitReport,
+    errors: _Collector,
+) -> None:
+    """Check the mask of every image, in image order.
+
+    ``import_cv2`` inspects the installed packages under a lock, about 30 ms a
+    call, so it runs once here and not per mask. Decoding releases the GIL, which
+    lets threads shorten the rest.
+    """
+    from yolomatic.utils.ml_dependencies import import_cv2
+
+    mask_paths = []
+    for image_path in images:
+        mask_path = _sibling_path(image_path, masks_dir, ".png")
+        if mask_path.is_file():
+            mask_paths.append(mask_path)
+        else:
+            errors.add("missing-mask", f"{image_path.name}: no mask at {mask_path}")
+    split_report.masks = len(mask_paths)
+    if not mask_paths:
+        return
     try:
-        from yolomatic.utils.ml_dependencies import import_cv2
-
         cv2 = import_cv2()
-        import numpy as np
+    except Exception as exc:  # an unusable OpenCV must not abort the whole validation
+        errors.add("mask-check-failed", f"masks could not be checked: {exc}")
+        return
 
+    with ThreadPoolExecutor(max_workers=min(16, os.cpu_count() or 1)) as pool:
+        for values, problem in pool.map(lambda path: _check_mask(cv2, path, max_value), mask_paths):
+            if problem is not None:
+                errors.add(*problem)
+            elif not values - {background, IGNORE_INDEX}:
+                split_report.empty_masks += 1
+
+
+def _unique_values(mask: Any) -> set[int]:
+    import numpy as np
+
+    if mask.dtype == np.uint8:
+        # Counting is far cheaper than the sort np.unique runs on every pixel.
+        return set(np.flatnonzero(np.bincount(mask.ravel(), minlength=256)).tolist())
+    return {int(value) for value in np.unique(mask)}
+
+
+def _check_mask(cv2: Any, mask_path: Path, max_value: int) -> tuple[set[int], tuple[str, str] | None]:
+    """Return a dense mask's pixel values, and its (rule, message) problem if it has one."""
+    try:
         mask = cv2.imread(str(mask_path), cv2.IMREAD_UNCHANGED)
         if mask is None:
-            errors.add("unreadable-mask", f"{mask_path.name}: could not be decoded")
-            return
+            return set(), ("unreadable-mask", f"{mask_path.name}: could not be decoded")
         if mask.ndim != 2:
-            errors.add(
+            return set(), (
                 "multichannel-mask",
                 f"{mask_path.name}: expected a single-channel mask, found shape {mask.shape}",
             )
-            return
-        values = np.unique(mask)
-        illegal = [int(v) for v in values if v > max_value and int(v) != IGNORE_INDEX]
+        values = _unique_values(mask)
+        illegal = sorted(v for v in values if v > max_value and v != IGNORE_INDEX)
         if illegal:
-            errors.add(
+            return values, (
                 "mask-value-range",
                 f"{mask_path.name}: pixel value(s) {illegal[:4]} exceed the maximum class "
                 f"index {max_value}; CrossEntropyLoss would abort on these",
             )
+        return values, None
     except Exception as exc:  # decoding problems must not abort the whole validation
-        errors.add("mask-check-failed", f"{mask_path.name}: {exc}")
+        return set(), ("mask-check-failed", f"{mask_path.name}: {exc}")

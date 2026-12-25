@@ -148,6 +148,7 @@ def preflight_dataset(dataset_path, task):
     """
     from yolomatic.datasets.validate import validate_dataset
 
+    console.print("[dim]Checking every dataset label before training...[/dim]")
     try:
         report = validate_dataset(Path(dataset_path), task_override=task)
     except Exception as error:  # never block a run on the checker itself
