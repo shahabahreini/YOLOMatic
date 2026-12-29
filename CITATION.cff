@@ -16,8 +16,8 @@ abstract: >-
   EoMT, SAM 3 and Detectron2 models for object detection, instance and semantic
   segmentation and pose estimation, with hardware-aware configuration for
   CUDA, Apple Silicon (MPS) and CPU.
-version: 7.0.2
-date-released: 2026-12-25
+version: 7.1.0
+date-released: 2026-12-29
 keywords:
   - YOLO
   - YOLO26

@@ -7,7 +7,7 @@ target the latest minor release line.
 
 | Version | Supported |
 | --- | --- |
-| 7.0.x | Yes |
+| 7.x | Yes |
 | < 7.0 | No |
 
 ## Reporting a Vulnerability

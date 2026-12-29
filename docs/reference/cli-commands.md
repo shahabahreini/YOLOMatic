@@ -23,7 +23,7 @@ description: "Every YOLOmatic command and flag: train, predict, export, prepare,
 | `yolomatic-export` | Export a trained YOLO model (`--weight`) to deployment formats |
 | `yolomatic-augment` | Offline Albumentations augmentation wizard |
 
-All commands are available as `uv run <command>` from the repository root, or directly after `uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.0.2`.
+All commands are available as `uv run <command>` from the repository root, or directly after `uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.1.0`.
 
 ## `yolomatic <command>`
 
@@ -350,9 +350,9 @@ The version lives only in `pyproject.toml` (`[project].version`); the package re
 from the installed metadata. Use uv's built-in command, which also updates `uv.lock`:
 
 ```sh
-uv version --bump patch  # 7.0.2 → 7.0.3
-uv version --bump minor  # 7.0.2 → 7.1.0
-uv version --bump major  # 7.0.2 → 8.0.0
+uv version --bump patch  # 7.1.0 → 7.1.1
+uv version --bump minor  # 7.1.0 → 7.2.0
+uv version --bump major  # 7.1.0 → 8.0.0
 uv version 7.2.0         # explicit version
 ```
 

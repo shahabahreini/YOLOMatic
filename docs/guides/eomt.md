@@ -31,10 +31,11 @@ and need no Hugging Face account.
 EoMT uses Transformers and Accelerate, which the `eomt` extra installs:
 
 ```sh
+uv tool install --python 3.12 "yolomatic[eomt] @ git+https://github.com/shahabahreini/YOLOMatic@v7.1.0"
 uv sync --extra eomt     # in a repository checkout
 ```
 
-The extra is not in the 7.0.2 release. Until the next release, install from a checkout.
+EoMT needs YOLOmatic 7.1.0 or later.
 
 ## Dataset
 

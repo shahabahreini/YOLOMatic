@@ -1,4 +1,4 @@
-## [Unreleased]
+## [7.1.0] - 2026-12-29
 
 ### Added
 - EoMT with a DINOv3 ViT-L backbone, for instance segmentation (640 and 1280) and semantic segmentation (512). Train, fine-tune again and predict from the same menus and commands as the other models. Needs the new `eomt` extra. See the EoMT guide for dataset rules, memory use and licence.

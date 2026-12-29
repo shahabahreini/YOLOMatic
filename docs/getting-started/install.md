@@ -12,12 +12,12 @@ YOLOmatic supports Python 3.12 and 3.13.
 YOLOmatic is installed from its GitHub releases (it is not on PyPI yet):
 
 ```sh
-uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.0.2
+uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.1.0
 yolomatic
 ```
 
-Replace `v7.0.2` with any [release tag](https://github.com/shahabahreini/YOLOMatic/releases),
-or drop `@v7.0.2` to install the latest `main`.
+Replace `v7.1.0` with any [release tag](https://github.com/shahabahreini/YOLOMatic/releases),
+or drop `@v7.1.0` to install the latest `main`.
 
 ## Optional Extras
 
@@ -32,11 +32,11 @@ opt-in:
 | `clearml` | ClearML | Experiment tracking |
 | `viz` | umap-learn | UMAP plots in benchmark reports (PCA is used otherwise) |
 | `sam` | transformers, accelerate | SAM 3 fine-tuning and segmentation |
-| `eomt` | transformers, accelerate | EoMT (DINOv3) training and prediction. Added after 7.0.2 |
+| `eomt` | transformers, accelerate | EoMT (DINOv3) training and prediction. New in 7.1.0 |
 | `all` | Everything above | |
 
 ```sh
-uv tool install --python 3.12 "yolomatic[export,clearml] @ git+https://github.com/shahabahreini/YOLOMatic@v7.0.2"
+uv tool install --python 3.12 "yolomatic[export,clearml] @ git+https://github.com/shahabahreini/YOLOMatic@v7.1.0"
 ```
 
 A missing extra is reported with the exact command to install it.

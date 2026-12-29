@@ -13,7 +13,7 @@ the repository.
   author = {Bahreini Jangjoo, Shahab},
   title = {{YOLOmatic}: automated computer-vision training CLI for YOLO, RF-DETR, EoMT, SAM, and Detectron2},
   year = {2026},
-  version = {7.0.2},
+  version = {7.1.0},
   license = {Apache-2.0},
   url = {https://github.com/shahabahreini/YOLOMatic},
   note = {Python CLI/TUI for configuring, training, fine-tuning, predicting, benchmarking, and uploading computer-vision models}

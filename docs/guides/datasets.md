@@ -28,7 +28,7 @@ Put the exported folder in `datasets/`. What to do next depends on the format:
 
 - **YOLO** exports keep your train, validation and test splits, so you can train on them right away.
 - **COCO** exports are one `annotations.json` for all images. Run **Prepare / Split Dataset**
-  before training. This needs a YOLOmatic version after 7.0.2.
+  before training. This needs YOLOmatic 7.1.0 or later.
 
 ZenLabel also exports YOLO oriented boxes, which YOLOmatic does not train. It does not read
 semantic mask images, COCO RLE or NDJSON. Load Labelbox and Ultralytics NDJSON files into

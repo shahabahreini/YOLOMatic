@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://shahabahreini.github.io/YOLOMatic/"><img src="https://raw.githubusercontent.com/shahabahreini/YOLOMatic/main/docs/assets/readme/hero.png" alt="YOLOmatic, version 7.0. Train vision models from one terminal: YOLO26 to YOLOv8, YOLOX, RF-DETR, EoMT, SAM 3 and Detectron2. A terminal window shows the model selector with YOLO26 highlighted and a table of its five sizes." width="100%"></a>
+  <a href="https://shahabahreini.github.io/YOLOMatic/"><img src="https://raw.githubusercontent.com/shahabahreini/YOLOMatic/main/docs/assets/readme/hero.png" alt="YOLOmatic, version 7.1. Train vision models from one terminal: YOLO26 to YOLOv8, YOLOX, RF-DETR, EoMT, SAM 3 and Detectron2. A terminal window shows the model selector with YOLO26 highlighted and a table of its five sizes." width="100%"></a>
 </p>
 
 <p align="center">
@@ -28,7 +28,7 @@ A terminal app for the whole computer-vision training loop. Pick a model from a 
 ### Start here
 
 ```sh
-uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.0.2
+uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.1.0
 yolomatic
 ```
 
@@ -76,7 +76,7 @@ Pretrained weights download on first use. The [models guide](https://shahabahrei
 The base install trains, predicts and benchmarks. Add extras for the features you need:
 
 ```sh
-uv tool install --python 3.12 "yolomatic[export,sam] @ git+https://github.com/shahabahreini/YOLOMatic@v7.0.2"
+uv tool install --python 3.12 "yolomatic[export,sam] @ git+https://github.com/shahabahreini/YOLOMatic@v7.1.0"
 ```
 
 | Extra | Adds |
@@ -84,7 +84,7 @@ uv tool install --python 3.12 "yolomatic[export,sam] @ git+https://github.com/sh
 | `export` | ONNX, OpenVINO, NCNN, TensorFlow and CoreML export |
 | `tensorrt` | TensorRT engines (NVIDIA GPUs on Linux and Windows) |
 | `sam` | SAM 3 fine-tuning and segmentation |
-| `eomt` | EoMT (DINOv3) training and prediction. Added after 7.0.2 |
+| `eomt` | EoMT (DINOv3) training and prediction. New in 7.1.0 |
 | `clearml` | ClearML experiment tracking |
 | `viz` | UMAP embeddings in benchmark reports (PCA is used without it) |
 | `all` | Everything above |
