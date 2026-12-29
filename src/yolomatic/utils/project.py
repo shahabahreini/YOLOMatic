@@ -213,6 +213,13 @@ def format_size(size_in_bytes: int | float) -> str:
     return f"{size:.2f} PB"
 
 
+# Shown wherever a wizard finds no dataset.
+LABELLING_HINT = (
+    "[dim]No labels yet? We recommend ZenLabel, a desktop annotation app that exports YOLO and "
+    "COCO datasets: https://superzenic.com/products/zenlabel[/dim]"
+)
+
+
 def list_dataset_directories(
     datasets_root: str | Path = "datasets",
     *,

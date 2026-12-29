@@ -1,11 +1,11 @@
 ---
 title: "ClearML experiment tracking for YOLO training"
-description: "Track YOLOmatic training experiments with ClearML — hyperparameters, metrics, model artifacts, and dataset summaries."
+description: "Track YOLOmatic training experiments with ClearML — hyperparameters, metrics and model checkpoints."
 ---
 
 # ClearML Integration
 
-YOLOmatic integrates with [ClearML](https://clear.ml/) for experiment tracking. When ClearML is configured, YOLOmatic automatically logs hyperparameters, training metrics, model artifacts, and dataset summaries to your ClearML workspace — giving you a full audit trail and easy run comparison across experiments.
+YOLOmatic integrates with [ClearML](https://clear.ml/) for experiment tracking. When ClearML is configured, YOLOmatic automatically logs hyperparameters, training metrics, and the best checkpoint to your ClearML workspace — giving you a full audit trail and easy run comparison across experiments.
 
 ClearML is **optional**. If it is not configured or the service is unavailable, training prompts whether to continue without it or cancel.
 
@@ -13,17 +13,18 @@ ClearML is **optional**. If it is not configured or the service is unavailable, 
 
 ## Setup
 
-### 1. Install ClearML (if not already present)
+### 1. Install the `clearml` extra
 
-ClearML is included in YOLOmatic's dependency set. Verify with:
+ClearML is optional. From a repository checkout:
 
 ```sh
+uv sync --extra clearml
 uv run python -c "import clearml; print(clearml.__version__)"
 ```
 
 ### 2. Connect to a ClearML Server
 
-You can use the hosted [ClearML Community server](https://app.clear.ml/) (free tier) or self-host a [ClearML Server](https://github.com/allegroai/clearml-server).
+You can use the hosted [ClearML Community server](https://app.clear.ml/) (free tier) or self-host a [ClearML Server](https://github.com/clearml/clearml-server).
 
 Initialize credentials by running:
 
@@ -49,7 +50,7 @@ CLEARML_API_SECRET_KEY=your_secret_key
 uv run clearml-task --help
 ```
 
-No error output means the connection is live.
+This confirms that the ClearML tools are installed. The connection itself is tested when training starts.
 
 ---
 
@@ -61,8 +62,8 @@ When ClearML is enabled, each training run creates a **Task** in your ClearML pr
 |---|---|
 | **Hyperparameters** | All YOLO training parameters (epochs, lr0, batch, imgsz, optimizer, augmentation settings, etc.) |
 | **Scalars** | Per-epoch train/val loss, mAP, precision, recall — plotted automatically |
-| **Artifacts** | Best checkpoint (`best.pt`), last checkpoint (`last.pt`), training config YAML |
-| **Dataset summary** | Class distribution, split sizes, dataset path |
+| **Artifacts** | The best checkpoint |
+| **Dataset** | The dataset configuration: paths and class names (YOLO runs) |
 | **System info** | GPU model, VRAM, CUDA version, Python version |
 
 ---
@@ -89,10 +90,10 @@ clearml:
 | `require_configured` | `false` | If `true`, training is blocked when ClearML is not configured — useful for CI workflows |
 | `project_name_template` | `"{family} Training - {model}"` | ClearML project name; `{family}` and `{model}` are substituted at runtime |
 | `task_name_format` | `"%Y-%m-%d-%H-%M"` | Python `strftime` format for the task name |
-| `upload_final_model` | `true` | Upload `best.pt` as a ClearML model artifact |
-| `upload_artifacts` | `true` | Upload the training config YAML and other run artifacts |
+| `upload_final_model` | `true` | Upload the best checkpoint as an artifact |
+| `upload_artifacts` | `true` | Reserved. It has no effect yet |
 | `log_hyperparameters` | `true` | Log all training hyperparameters to the Task |
-| `log_dataset_summary` | `true` | Log dataset class counts and split sizes |
+| `log_dataset_summary` | `true` | Reserved. It has no effect yet |
 
 See [Settings File Reference](../reference/settings.md) for the full description of all keys.
 
@@ -106,7 +107,7 @@ YOLOmatic generates ClearML project names from the template:
 {family} Training - {model}
 ```
 
-For example, training `YOLO26` large produces `YOLO26 Training - yolo26l`. Customize `project_name_template` to group experiments differently (e.g., by dataset or team):
+For example, training YOLO26 nano produces `YOLO Training - YOLO26N`. Customize `project_name_template` to group experiments differently (e.g., by dataset or team):
 
 ```yaml
 project_name_template: "MyDataset/{family}/{model}"
@@ -119,7 +120,7 @@ project_name_template: "MyDataset/{family}/{model}"
 After training starts, open the ClearML web UI (https://app.clear.ml/ or your self-hosted instance) and navigate to the project. Each run appears as a **Task** with:
 
 - **Scalars** tab: loss curves, mAP, precision/recall charts
-- **Artifacts** tab: trained checkpoints
+- **Artifacts** tab: the best checkpoint
 - **Hyperparameters** tab: all training parameters used
 - **Console** tab: captured stdout from the trainer
 

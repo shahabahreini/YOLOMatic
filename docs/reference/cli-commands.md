@@ -17,9 +17,10 @@ description: "Every YOLOmatic command and flag: train, predict, export, prepare,
 | `yolomatic-prepare` | Prepare and split datasets |
 | `yolomatic-benchmark` | Benchmark checkpoints with an HTML report |
 | `yolomatic-upload` | Upload or deploy checkpoints to Roboflow |
+| `yolomatic-upload-dataset` | Check a dataset and upload it to Roboflow |
 | `yolomatic-tensorboard` | Launch TensorBoard for discovered runs |
 | `yolomatic-ultralytics` | Ultralytics Platform helper workflows |
-| `yolomatic-export` | Export a trained model (`--weight`) to deployment formats |
+| `yolomatic-export` | Export a trained YOLO model (`--weight`) to deployment formats |
 | `yolomatic-augment` | Offline Albumentations augmentation wizard |
 
 All commands are available as `uv run <command>` from the repository root, or directly after `uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.0.2`.
@@ -92,37 +93,32 @@ uv run yolomatic
 yolomatic
 ```
 
-**TUI menu options:**
+**TUI menu:**
 
-- Configure Model
-- Configure Fine-Tune
-- Train Model
-- Predict
-- Benchmark Models
-- Augment Dataset
-- Convert Dataset Format
-- Prepare Dataset
-- Upload to Roboflow
-- Launch TensorBoard
-- SAM Segmentation
-- Ultralytics Platform
+| Section | Items |
+|---|---|
+| Configure & Train | Configure Model, Clone Config, Configure Fine-Tune, Train Model |
+| Evaluate & Monitor | Run Prediction, Launch TensorBoard, Benchmark Models, SAM Segment |
+| Datasets & Deployment | Export / Compile Model, Prepare / Split Dataset, Convert Dataset Format, Combine Datasets, Augment Dataset, Ultralytics Platform, Upload to Roboflow |
+| Maintenance | Settings, Check for Updates, About YOLOmatic, Exit |
 
 ---
 
 ## `yolomatic-train`
 
-Train from a previously saved YAML config file. If multiple configs exist in `configs/`, a selector is shown.
+Train from a saved YAML config. Without `--config`, a selector lists the files in `configs/`.
 
 ```sh
-uv run yolomatic-train
+uv run yolomatic-train [--config PATH]
 ```
 
-The smart training router reads the config's `family` field and dispatches to the correct trainer:
+The smart training router reads the config's `settings.model_family` value and dispatches to the correct trainer:
 
-- `YOLO*`, `YOLOX` → Ultralytics YOLO trainer
-- `RF-DETR*` → Native RF-DETR trainer
-- `SAM*` → HuggingFace SAM trainer
-- `Detectron2` → Detectron2 trainer
+- `yolo` → Ultralytics YOLO trainer (YOLOX included)
+- `rfdetr` → native RF-DETR trainer
+- `eomt` → EoMT trainer (Hugging Face Transformers)
+- `sam3.1` → SAM 3 trainer (Hugging Face Transformers)
+- `detectron2` → Detectron2 trainer
 
 **Runtime prompts:**
 
@@ -199,10 +195,49 @@ Wizard-only. The wizard auto-detects whether the source is a Labelbox or Ultraly
 Prepare and split a dataset into train/val/test subsets using random, class-balanced, or smart-balanced strategies.
 
 ```sh
+# Guided wizard
 uv run yolomatic-prepare
+
+# With flags, for scripts
+uv run yolomatic-prepare --source exports/labels.ndjson --format "YOLO Detection" --smart-split
 ```
 
-Wizard-only. See [Smart Split](smart-split.md) for the splitting algorithm details.
+| Flag | Description |
+|---|---|
+| `--source` | Dataset folder, or a Labelbox or Ultralytics `.ndjson` file |
+| `--format` | `YOLO Detection`, `YOLO Segmentation`, `YOLO Semantic`, `YOLO Pose`, `COCO` or `COCO Pose` |
+| `--output-root`, `--slug` | Where the versioned output goes, and its name |
+| `--train`, `--val`, `--test` | Split ratios |
+| `--seed` | Makes the split repeatable |
+| `--smart-split` | Balance classes, object sizes, background images and object density |
+| `--split-strategy` | `class_balanced` or `smart_balanced`; overrides `--smart-split` |
+| `--max-workers` | Parallel image downloads |
+| `--multiprocessing` | Use worker processes to read Ultralytics NDJSON |
+| `--overwrite` | Replace an existing output |
+
+See [Smart Split](smart-split.md) for the splitting algorithm details.
+
+---
+
+## `yolomatic-export`
+
+Export a trained Ultralytics YOLO checkpoint. The format and its options are chosen in the terminal.
+
+```sh
+uv run yolomatic-export [--weight best.pt]
+```
+
+See the [Export guide](../guides/export.md) for formats and options.
+
+---
+
+## `yolomatic-augment`
+
+Create an augmented copy of a dataset. Wizard-only. See the [Augmentation guide](../guides/augmentation.md).
+
+```sh
+uv run yolomatic-augment
+```
 
 ---
 
@@ -229,12 +264,13 @@ See [Benchmarking guide](../guides/benchmarking.md) for the full workflow.
 Upload YOLO checkpoints to Roboflow or deploy RF-DETR checkpoints via the RF-DETR deployment API.
 
 ```sh
-uv run yolomatic-upload [--weight PATH] [--workspace SLUG] [--project-ids IDS] [--model-name NAME] [--model-type TYPE] [--version INT]
+uv run yolomatic-upload [--dataset DIR] [--weight PATH] [--workspace SLUG] [--project-ids IDS] [--model-name NAME] [--model-type TYPE] [--version INT]
 ```
 
 | Flag | Default | Description |
 |---|---|---|
 | `--weight` | interactive | Path to checkpoint (`best.pt`, `last.pt`). Omit for interactive selector. |
+| `--dataset` | — | Upload a dataset folder instead of a model. |
 | `--workspace` | from `.env` | Roboflow workspace slug. Falls back to `ROBOFLOW_WORKSPACE` in `.env`. |
 | `--project-ids` | from `.env` | Comma-separated project IDs. Falls back to `ROBOFLOW_PROJECT_IDS`. |
 | `--model-name` | auto | Versionless model name to register in Roboflow. |
@@ -263,27 +299,48 @@ See [Cloud Upload guide](../guides/cloud-upload.md) for the full Roboflow workfl
 
 ---
 
+## `yolomatic-upload-dataset`
+
+Check a dataset and upload it to Roboflow. Without flags it asks for what it needs.
+
+```sh
+uv run yolomatic-upload-dataset --dataset datasets/my_dataset --project my-project --yes
+```
+
+The API key is read from `ROBOFLOW_API_KEY`. Large datasets are sent as zip batches;
+use `--no-zip` to send single images. Run it with `--help` for the batch, retry and
+timeout options.
+
+---
+
 ## `yolomatic-tensorboard`
 
 Launch TensorBoard for discovered training run directories.
 
 ```sh
-uv run yolomatic-tensorboard
+uv run yolomatic-tensorboard [--port PORT] [--logdir DIR]
 ```
 
-Scans the project tree for TensorBoard event files and starts TensorBoard on port 6006. See [TensorBoard guide](../guides/tensorboard.md).
+Scans the project tree for TensorBoard event files and starts TensorBoard on port 6006, or on `--port`. `--logdir` opens one folder and skips the picker. See [TensorBoard guide](../guides/tensorboard.md).
 
 ---
 
 ## `yolomatic-ultralytics`
 
-Helpers for Ultralytics Platform workflows (dataset download, NDJSON export conversion).
+Helpers for [Ultralytics Platform](https://platform.ultralytics.com/) workflows. Set `ULTRALYTICS_API_KEY` first. Without a subcommand, a wizard opens.
+
+| Subcommand | Does |
+|---|---|
+| `list-datasets`, `list-projects`, `list-models` | List what is in your account |
+| `download-dataset` | Download a dataset export and prepare it locally |
+| `package-dataset` | Zip a prepared dataset without uploading it |
+| `upload-dataset` | Zip and upload a prepared dataset |
+| `download-model` | Download model files |
+| `uri-helper` | Explain `ul://` dataset addresses for training |
 
 ```sh
-uv run yolomatic-ultralytics
+uv run yolomatic-ultralytics download-dataset --help
 ```
-
-Wizard-only.
 
 ---
 
@@ -293,9 +350,9 @@ The version lives only in `pyproject.toml` (`[project].version`); the package re
 from the installed metadata. Use uv's built-in command, which also updates `uv.lock`:
 
 ```sh
-uv version --bump patch  # 7.0.0 → 7.0.1
-uv version --bump minor  # 7.0.0 → 7.1.0
-uv version --bump major  # 7.0.0 → 8.0.0
+uv version --bump patch  # 7.0.2 → 7.0.3
+uv version --bump minor  # 7.0.2 → 7.1.0
+uv version --bump major  # 7.0.2 → 8.0.0
 uv version 7.2.0         # explicit version
 ```
 

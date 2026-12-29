@@ -29,8 +29,8 @@ core workflows are local and scriptable.
 ### Is YOLOmatic only a wrapper around Ultralytics?
 
 No. YOLOmatic uses Ultralytics for YOLO-family training, but it also includes
-native RF-DETR routing, SAM 3 inference and fine-tuning workflows, Detectron2
-training support, dataset conversion tools, augmentation, benchmarking, and
+native RF-DETR and EoMT training, SAM 3 inference and fine-tuning, Detectron2
+training, dataset conversion tools, augmentation, benchmarking, and
 cloud upload helpers.
 
 ### When should I choose YOLOmatic instead of the raw Ultralytics CLI?
@@ -136,7 +136,7 @@ configuration workflow.
 
 ### Does YOLOmatic support RF-DETR?
 
-Yes. RF-DETR detection and segmentation variants route to the native RF-DETR
+Yes. RF-DETR detection, segmentation and preview keypoint variants route to the native RF-DETR
 trainer and use `.pth` checkpoints instead of Ultralytics `.pt` checkpoints.
 
 ### Can YOLOmatic fine-tune RF-DETR?
@@ -199,8 +199,15 @@ datasets/name/
 
 ### Can YOLOmatic handle flat YOLO datasets?
 
-Yes. Recent dataset summary and parsing logic includes a fallback for flat
-datasets that have root-level `images/` and `labels/` folders.
+Yes, for summaries and conversion: datasets with `images/` and `labels/` in the root
+folder are recognised. Split them with `yolomatic prepare` before training.
+
+### Which tool should I use to label images?
+
+We recommend [ZenLabel](https://superzenic.com/products/zenlabel), a desktop app that works on your own computer. It reads and exports
+the YOLO and COCO layouts that YOLOmatic trains on, for boxes, polygons and keypoints. It
+is a paid app with a 7-day trial. Any other tool that exports YOLO, COCO or a supported
+NDJSON file works too. See [Labelling images](guides/datasets.md#labelling-images).
 
 ### Can YOLOmatic convert Labelbox NDJSON?
 
@@ -221,7 +228,8 @@ contains them. Polygon data can be preserved in segmentation-oriented outputs.
 
 ### Can YOLOmatic prepare COCO datasets?
 
-Yes. COCO JSON is used for Detectron2, SAM 3 fine-tuning, and benchmarking.
+Yes. COCO JSON is required for Detectron2 and SAM 3 fine-tuning. RF-DETR, EoMT and
+benchmarking also accept it.
 The NDJSON converter can emit COCO annotations when that output format is
 selected.
 
@@ -245,7 +253,7 @@ coverage.
 ### Can YOLOmatic augment datasets offline?
 
 Yes. YOLOmatic includes Albumentations-powered offline augmentation with reusable
-profiles, more than 20 transforms, split redistribution, and YOLO/COCO output
+profiles, 40 transforms, split redistribution, and YOLO/COCO output
 support.
 
 ### Can YOLOmatic combine datasets?
@@ -274,13 +282,12 @@ checkpoints, lets you bind one to a dataset, and writes a fresh fine-tuning YAML
 ### Which checkpoint formats are supported?
 
 YOLO-family workflows use `.pt`, RF-DETR uses `.pth`, Detectron2 commonly uses
-`.pth`, and SAM workflows can use HuggingFace model identifiers or local
-artifacts.
+`.pth`, and EoMT and SAM 3 use a Hugging Face model name or a local folder.
 
 ### How does YOLOmatic choose the trainer?
 
 The smart training router reads the saved config and dispatches to the correct
-trainer: Ultralytics YOLO, native RF-DETR, SAM 3, or Detectron2.
+trainer: Ultralytics YOLO, native RF-DETR, EoMT, SAM 3, or Detectron2.
 
 ### Does YOLOmatic download pretrained weights automatically?
 
@@ -306,9 +313,9 @@ TensorBoard without requiring you to manually locate log directories.
 
 ### Does YOLOmatic export models?
 
-YOLOmatic supports export-oriented training flows where the underlying trainer
-supports export, including ONNX-related preflight handling for Ultralytics
-workflows.
+Yes. `yolomatic export` converts trained YOLO checkpoints to ONNX, TensorRT,
+OpenVINO, CoreML, LiteRT (TFLite) and other formats. YOLO and RF-DETR runs can also
+export when training ends. See the [export guide](guides/export.md).
 
 ## Prediction And Segmentation
 
@@ -341,8 +348,8 @@ workflow.
 
 ### Can YOLOmatic benchmark trained models?
 
-Yes. `uv run yolomatic-benchmark` evaluates checkpoints on COCO validation data
-and generates an interactive HTML report.
+Yes. `uv run yolomatic-benchmark` evaluates YOLO checkpoints and exports on a
+labelled dataset and generates an interactive HTML report.
 
 ### Which benchmark metrics are included?
 
@@ -354,20 +361,19 @@ parallel thumbnails, and UMAP vector scatter plots.
 Benchmarking currently targets Ultralytics YOLO checkpoints and exports from the
 project root, `runs/`, or `weights/`, including downloaded Platform weights
 under `weights/ultralytics/`. Supported artifacts include `.pt`, ONNX,
-TensorRT `.engine`, TorchScript, OpenVINO, TFLite, and other exports that
-`ultralytics.YOLO` can run. Detection and segmentation task type is
-auto-detected at runtime.
+TensorRT `.engine`, TorchScript, OpenVINO, LiteRT (`.tflite`), and other exports that
+`ultralytics.YOLO` can run. The task is detected from the model.
 
-### Can RF-DETR, SAM, or Detectron2 checkpoints be benchmarked?
+### Can RF-DETR, EoMT, SAM, or Detectron2 checkpoints be benchmarked?
 
 Not through the current benchmark engine. Use Ultralytics YOLO checkpoints or
-exports for the benchmark report workflow; RF-DETR, SAM, and Detectron2 have
-their own training or inference paths.
+exports for the benchmark report workflow; the other families
+report their scores during training.
 
 ### What annotation format does benchmarking require?
 
-Benchmark validation uses COCO JSON annotations, commonly named
-`_annotations.coco.json`.
+A YOLO dataset with a `data.yaml`. COCO JSON (`_annotations.coco.json`) also works
+for a single validation split.
 
 ## Integrations
 
@@ -393,8 +399,8 @@ and training can continue without ClearML when it is not configured.
 
 ### Does YOLOmatic support HuggingFace?
 
-Yes. SAM 3 workflows use HuggingFace model access. Some SAM checkpoints may
-require HuggingFace authentication.
+Yes. EoMT and SAM 3 weights come from Hugging Face. SAM 3 is gated, so you need an
+account, Meta's approval and a token. EoMT needs no token.
 
 ### Does YOLOmatic support Roboflow deployment for RF-DETR?
 
@@ -440,13 +446,12 @@ before training.
 
 ### Why does my validation key fail when `data.yaml` uses `valid`?
 
-YOLOmatic accepts `val` or `valid` in dataset configs. Recent fixes also avoid
-hard failures when one validation key is missing.
+YOLOmatic accepts `val` or `valid` in dataset configs.
 
 ### Why are my converted labels empty?
 
 Check whether the source NDJSON uses Labelbox-style rows or
-Ultralytics-platform `type: image` rows. YOLOmatic now auto-detects both, but an
+Ultralytics-platform `type: image` rows. YOLOmatic detects both, but an
 export without annotation objects will still produce empty labels.
 
 ### Why does class-balanced splitting warn about empty labels?

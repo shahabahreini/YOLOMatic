@@ -77,12 +77,17 @@ Use your Roboflow **workspace slug** for `ROBOFLOW_WORKSPACE`, not a project nam
 | Command | Purpose |
 |---|---|
 | `uv run yolomatic` | Launch the main interactive TUI |
-| `uv run yolomatic-train` | Train from a saved config (YOLO, RF-DETR, SAM, or Detectron2) |
-| `uv run yolomatic-predict` | Run YOLO/RF-DETR prediction workflows |
-| `uv run yolomatic-sam` | Run SAM 3 segmentation inference |
-| `uv run yolomatic-convert` | Convert Labelbox NDJSON to YOLO/COCO |
-| `uv run yolomatic-benchmark` | Benchmark trained checkpoints with interactive HTML report |
+| `uv run yolomatic-train` | Train from a saved config (any model family) |
+| `uv run yolomatic-predict` | Run prediction with a trained model |
+| `uv run yolomatic-export` | Export a trained YOLO model |
+| `uv run yolomatic-prepare` | Validate, convert and split a dataset |
+| `uv run yolomatic-convert` | Convert Labelbox or Ultralytics NDJSON to YOLO/COCO |
+| `uv run yolomatic-augment` | Create an augmented copy of a dataset |
+| `uv run yolomatic-benchmark` | Benchmark checkpoints and exports, with an HTML report |
+| `uv run yolomatic-sam` | Run SAM 3 segmentation |
 | `uv run yolomatic-upload` | Upload or deploy trained checkpoints to Roboflow |
+| `uv run yolomatic-upload-dataset` | Upload a dataset to Roboflow |
+| `uv run yolomatic-ultralytics` | Ultralytics Platform helpers |
 | `uv run yolomatic-tensorboard` | Launch TensorBoard for discovered runs |
 | `uv version --bump patch\|minor\|major` | Update the package version (uv built-in) |
 
@@ -125,7 +130,7 @@ uv run yolomatic-benchmark
 # Run SAM 3 segmentation
 uv run yolomatic-sam
 
-# Convert Labelbox NDJSON to YOLO/COCO
+# Convert Labelbox or Ultralytics NDJSON to YOLO/COCO
 uv run yolomatic-convert
 ```
 
@@ -252,7 +257,7 @@ RF-DETR times are from an NVIDIA T4, so do not compare the two. See [Models](mod
 
 - Highest mAP (60.1 with 2XLarge)
 - Real-time transformer detection
-- Variable resolution support (384880px)
+- Variable resolution support (384–880 px)
 - Both detection and segmentation variants
 
 **Performance:**
@@ -332,25 +337,28 @@ RF-DETR times are from an NVIDIA T4, so do not compare the two. See [Models](mod
 
 ## Training Configuration
 
-### Default Training Parameters (applies to all YOLO models)
+### Starting Values
+
+The wizard fills these in and then adjusts them to your dataset and hardware:
 
 ```yaml
 training:
-  epochs: 150
+  epochs: 300
+  patience: 50
   imgsz: 640
-  batch: 16
+  batch: -1          # automatic on CUDA; a fixed number is chosen for MPS and CPU
   cache: false
-  workers: 8
-  label_smoothing: 0.1
-  close_mosaic: 50
+  optimizer: auto
 
   # Augmentation
   hsv_h: 0.015
   hsv_s: 0.7
   hsv_v: 0.4
   fliplr: 0.5
-  device: auto
+  mosaic: 1.0
 ```
+
+See [Training parameters](../advanced/training-parameters.md) for every option.
 
 Use `cache: ram` only when the decoded dataset comfortably fits in available
 memory. YOLOmatic disables `cache: disk` because Ultralytics writes an
@@ -385,7 +393,7 @@ device: "cuda"      # Requires GPU
 batch: 16-32
 epochs: 100-150
 imgsz: 640
-device: "auto"      # Use best available
+device: "0"         # First NVIDIA GPU; "mps" on Apple Silicon
 ```
 
 **RF-DETR** — High-accuracy configuration:
@@ -454,7 +462,6 @@ YOLO26 and YOLOv10 need no NMS step afterwards. That step is not included in the
 ```python
 from ultralytics import YOLO
 model = YOLO("yolo26n.pt")
-# Expected: 40-50ms per frame on modern phones
 ```
 
 ### Scenario 2: Edge Device (RPi, Jetson)
@@ -522,8 +529,8 @@ model.export(format="engine")
 # CoreML (Apple devices)
 model.export(format="coreml")
 
-# TensorFlow Lite (Mobile)
-model.export(format="tflite")
+# LiteRT, formerly TensorFlow Lite (mobile)
+model.export(format="litert")
 
 # OpenVINO (Intel)
 model.export(format="openvino")
@@ -564,7 +571,7 @@ Access from the TUI under **Augment Dataset**:
 | Feature | Description |
 |---|---|
 | **Reusable profiles** | Create, edit, clone, delete — stored as YAML in `configs/augmentation_profiles/` |
-| **20+ transforms** | Geometric, color, blur, noise, weather — each with per-transform probability and parameters |
+| **40 transforms** | Geometric, color, blur, noise, weather — each with per-transform probability and parameters |
 | **Multiplier** | Generate N augmented copies per source image |
 | **Split redistribution** | Pool all images, then redistribute into train/val/test with configurable ratios |
 | **Output formats** | YOLO Detection, YOLO Segmentation, COCO JSON |
@@ -610,7 +617,7 @@ YOLO-NAS is deprecated because SuperGradients conflicts with RF-DETR's modern tr
 
 | Issue | Solution |
 |---|---|
-| "Model not found" | Ensure internet connection — Ultralytics auto-downloads from hub |
+| "Model not found" | Ensure internet connection — Ultralytics downloads the weights on first use |
 | "Slow on CPU" | Try smaller variant (n or s), increase batch size if memory allows |
 | "Memory exceeded" | Reduce `imgsz`, reduce batch size, use smaller model variant |
 
@@ -675,7 +682,7 @@ If `uv run` fails with an access-denied error on a locked `torch` file:
 - [YOLOv8 Official Docs](https://docs.ultralytics.com/models/yolov8/)
 - [RF-DETR GitHub](https://github.com/roboflow/rf-detr)
 - [SAM 3 HuggingFace](https://huggingface.co/facebook/sam3)
-- [Ultralytics Hub](https://hub.ultralytics.com/)
+- [Ultralytics Platform](https://platform.ultralytics.com/)
 
 ### Community
 

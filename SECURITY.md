@@ -7,9 +7,8 @@ target the latest minor release line.
 
 | Version | Supported |
 | --- | --- |
-| 4.4.x | Yes |
-| 4.3.x | Critical fixes only |
-| < 4.3 | No |
+| 7.0.x | Yes |
+| < 7.0 | No |
 
 ## Reporting a Vulnerability
 

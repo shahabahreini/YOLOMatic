@@ -18,6 +18,8 @@ Everything runs on your own machine.
   Your browser cannot play this video. <a href="assets/showreel/yolomatic-showreel.mp4">Download the YOLOmatic showreel (MP4)</a>.
 </video>
 
+*Recorded with an earlier version. Menus have changed since; to install, follow the [install guide](getting-started/install.md).*
+
 ## Quickstart
 
 ```sh
@@ -51,9 +53,10 @@ through a complete run.
 | Configure training | `yolomatic` (Configure Model) | YAML config for the selected model and dataset |
 | Train | `yolomatic train --config <file>` | Checkpoints, logs, exports, optional Roboflow upload |
 | Predict | `yolomatic predict --weight <file> --source <path>` | Annotated images or batch inference results |
+| Label images | [ZenLabel](https://superzenic.com/products/zenlabel) (separate app, recommended) | YOLO or COCO dataset |
 | Prepare data | `yolomatic prepare --source <dir or .ndjson>` | Validated, converted and split dataset |
 | Benchmark | `yolomatic benchmark` | HTML report with mAP, F1, rankings and UMAP |
-| Export | `yolomatic export --weight <file>` | ONNX, TensorRT, OpenVINO, CoreML, TFLite and more |
+| Export | `yolomatic export --weight <file>` | ONNX, TensorRT, OpenVINO, CoreML, LiteRT (TFLite) and more |
 | Segment with SAM | `yolomatic sam` | Auto, text-prompted or box-prompted masks |
 
 See [CLI commands](reference/cli-commands.md) for every flag and exit code.

@@ -11,6 +11,7 @@ from yolomatic.utils.export_config import (
     extract_model_details,
     filter_export_defaults,
     filter_export_definitions,
+    to_ultralytics_export_args,
 )
 
 
@@ -136,7 +137,43 @@ class ExportCliTests(unittest.TestCase):
             ExportModelDetails(path="best.pt", task="detect"),
         )
 
-        self.assertEqual(defaults, {"half": False, "optimize": False})
+        self.assertEqual(defaults, {"half": False})
+
+    def _validate(self, args: dict[str, Any]) -> None:
+        from ultralytics.cfg import get_cfg
+        from ultralytics.engine.exporter import export_formats, validate_args
+
+        table = export_formats()
+        supported = dict(zip(table["Argument"], table["Arguments"]))
+        validate_args(args["format"], get_cfg(overrides={"batch": 1, **args}), supported[args["format"]])
+
+    def test_ultralytics_accepts_every_option_the_menu_offers(self) -> None:
+        from yolomatic.cli.export import SUPPORTED_FORMATS
+        from yolomatic.utils.export_config import applicable_export_param_names
+
+        on = {"half": True, "int8": True, "dynamic": True, "simplify": True, "nms": True,
+              "workspace": 4.0, "batch": 2, "opset": 17, "data": "coco8.yaml"}
+        for fmt in SUPPORTED_FORMATS.values():
+            for name in applicable_export_param_names(fmt) & set(on):
+                with self.subTest(format=fmt, option=name):
+                    warnings: list[str] = []
+                    args = to_ultralytics_export_args({"format": fmt, name: on[name]}, warn=warnings.append)
+                    self._validate(args)
+                    self.assertEqual(warnings, [])
+
+    def test_export_settings_saved_by_older_versions_still_work(self) -> None:
+        old = {"format": "onnx", "optimize": True, "half": False, "nms": True, "int8": False,
+               "dynamic": False, "simplify": True, "opset": None, "keras": False}
+        warnings: list[str] = []
+        args = to_ultralytics_export_args(old, warn=warnings.append)
+        self._validate(args)
+        self.assertNotIn("optimize", args)
+        self.assertTrue(args["simplify"])
+        self.assertIn("optimize", warnings[0])
+        for old_name in ("tflite", "tfjs"):
+            args = to_ultralytics_export_args({**old, "format": old_name, "int8": True})
+            self.assertEqual((args["format"], args["quantize"]), ("litert", 8))
+            self._validate(args)
 
     def test_tensorrt_dynamic_batch_option_is_preserved(self) -> None:
         kwargs = build_export_kwargs(

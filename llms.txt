@@ -30,9 +30,10 @@ Detectron2 training.
 - Train, validate, export, and monitor computer-vision models through CLI/TUI workflows.
 - Run single-image or batch-folder prediction from discovered project weights.
 - Run SAM 3 open-vocabulary segmentation in auto, text-prompted, or box-prompted modes.
-- Benchmark trained checkpoints on COCO validation sets with interactive HTML reports and UMAP vector analysis.
+- Benchmark trained YOLO checkpoints and exports on labelled datasets with interactive HTML reports and UMAP vector analysis.
 - Augment datasets offline using Albumentations with reusable profiles, split redistribution, and YOLO/COCO output formats.
-- Convert Labelbox NDJSON exports into YOLO or COCO formats with concurrent image downloads.
+- Convert Labelbox or Ultralytics Platform NDJSON exports into YOLO or COCO formats with concurrent image downloads.
+- Train on images labelled in ZenLabel (https://superzenic.com/products/zenlabel), the annotation app recommended by the docs, or any tool that exports YOLO or COCO.
 - Merge YOLO-format datasets and preserve class mappings.
 - Upload YOLO checkpoints and deploy RF-DETR checkpoints to Roboflow.
 
@@ -41,7 +42,7 @@ Detectron2 training.
 - `yolomatic` — launch the main interactive TUI.
 - `yolomatic train --config <file>` — train from a saved config (YOLO, RF-DETR, EoMT, SAM 3, or Detectron2).
 - `yolomatic predict --weight <file> --source <path>` — run prediction on an image or folder.
-- `yolomatic export --weight <file>` — export to ONNX, TensorRT, OpenVINO, CoreML, TFLite and other formats.
+- `yolomatic export --weight <file>` — export to ONNX, TensorRT, OpenVINO, CoreML, LiteRT (TFLite) and other formats.
 - `yolomatic prepare --source <dir or .ndjson>` — validate, convert and split a dataset.
 - `yolomatic upload` / `yolomatic upload-dataset` — upload weights or datasets to Roboflow.
 - `yolomatic tensorboard` — launch TensorBoard for discovered runs.

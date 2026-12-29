@@ -22,6 +22,8 @@ keywords:
   - YOLO
   - YOLO26
   - RF-DETR
+  - EoMT
+  - DINOv3
   - SAM
   - Detectron2
   - object detection

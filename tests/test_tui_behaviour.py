@@ -49,6 +49,20 @@ class NonInteractiveTest(unittest.TestCase):
         for command in ("train", "predict", "export", "benchmark", "tensorboard"):
             self.assertIn(command, helptext.stdout)
 
+    def test_wizard_only_commands_answer_help_and_need_a_terminal(self) -> None:
+        def run(*args: str) -> subprocess.CompletedProcess[str]:
+            return subprocess.run([sys.executable, "-m", "yolomatic", *args], stdin=subprocess.DEVNULL,
+                                  capture_output=True, text=True, timeout=120)
+
+        for command in ("benchmark", "augment", "convert", "sam"):
+            with self.subTest(command=command):
+                result = run(command, "--help")
+                self.assertEqual(result.returncode, 0)
+                self.assertIn("guided wizard", " ".join(result.stdout.split()))
+        no_terminal = run("convert")
+        self.assertEqual(no_terminal.returncode, 2)
+        self.assertNotIn("Traceback", no_terminal.stderr)
+
 
 def _fake_key(text: str, name: str | None = None):
     key = MagicMock()

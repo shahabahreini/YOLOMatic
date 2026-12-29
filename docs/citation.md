@@ -11,7 +11,7 @@ the repository.
 ```bibtex
 @software{bahreini_jangjoo_yolomatic_2026,
   author = {Bahreini Jangjoo, Shahab},
-  title = {{YOLOmatic}: automated computer-vision training CLI for YOLO, RF-DETR, SAM, and Detectron2},
+  title = {{YOLOmatic}: automated computer-vision training CLI for YOLO, RF-DETR, EoMT, SAM, and Detectron2},
   year = {2026},
   version = {7.0.2},
   license = {Apache-2.0},

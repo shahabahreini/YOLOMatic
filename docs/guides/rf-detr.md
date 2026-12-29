@@ -1,6 +1,6 @@
 ---
 title: "Train and fine-tune RF-DETR models"
-description: "Configure, train, and fine-tune RF-DETR detection and segmentation models with YOLOmatic. Full variant tables, training parameters, and Roboflow deployment."
+description: "Configure, train, and fine-tune RF-DETR detection, segmentation and keypoint models with YOLOmatic. Full variant tables, training parameters, and Roboflow deployment."
 ---
 
 # RF-DETR
@@ -83,7 +83,7 @@ Choose **Configure Model** → **RF-DETR** → select a variant and dataset → 
 uv run yolomatic-train
 ```
 
-The smart training router reads the `family: RF-DETR` field in the config and dispatches to the native RF-DETR trainer. YOLOmatic downloads official pretrained weights automatically for fresh training.
+The smart training router reads `settings.model_family: rfdetr` in the config and dispatches to the native RF-DETR trainer. YOLOmatic downloads official pretrained weights automatically for fresh training.
 
 ### Step 3 — Monitor
 
@@ -127,25 +127,29 @@ RF-DETR uses different parameter names from Ultralytics YOLO. The most important
 
 | Parameter | Typical Values | Description |
 |---|---|---|
-| `epochs` | 50–100 | Transformer models converge faster than CNNs and typically need fewer epochs |
-| `batch_size` | 4–8 | Transformers use significantly more VRAM per image than CNNs |
+| `epochs` | 100 (generated default) | Early stopping is on by default |
+| `batch_size` | 2–8 | Chosen from your GPU memory. Transformers use more VRAM per image than CNNs |
 | `lr` | `1e-4` | Learning rate; lower than typical YOLO lr0 |
-| `grad_accum_steps` | 4 | Gradient accumulation steps for effective larger batch sizes on limited VRAM |
+| `grad_accum_steps` | 1–4 | Gradient accumulation steps for effective larger batch sizes on limited VRAM |
 | `resolution` | 384–880 | Input resolution; each variant has a model-specific default |
 
 ### Example Config Fragment
 
 ```yaml
-family: RF-DETR
-model: rfdetr_large
-task: detect
-dataset: datasets/my_dataset/data.yaml
-
+settings:
+  model_family: rfdetr
+  model_type: RF-DETR-Large
+  dataset: my_dataset
+  task: detection
 training:
-  epochs: 75
+  epochs: 100
+  resolution: 704
   batch_size: 4
+  grad_accum_steps: 2
   lr: 0.0001
-  grad_accum_steps: 4
+  lr_encoder: 0.00015
+  early_stopping: true
+  output_dir: runs/rfdetr/rf-detr-large
 ```
 
 ---
@@ -166,7 +170,7 @@ If you hit OOM errors, reduce `batch_size` and increase `grad_accum_steps` to ma
 
 ## Dataset Format
 
-RF-DETR training uses YOLO-format datasets with `data.yaml` (same as Ultralytics YOLO). Internally, YOLOmatic converts COCO annotations to the format required by the RF-DETR trainer when needed.
+Detection and segmentation accept YOLO datasets with a `data.yaml`, or COCO JSON. Keypoint training needs COCO keypoints; YOLOmatic converts YOLO pose datasets for you.
 
 ---
 
@@ -189,7 +193,7 @@ Alternatively, use direct CLI flags:
 
 ```sh
 uv run yolomatic-upload \
-  --weight runs/rf-detr/train/weights/best.pth \
+  --weight runs/rfdetr/rf-detr-large/checkpoint_best_total.pth \
   --workspace my-workspace \
   --project-ids my-project \
   --version 1

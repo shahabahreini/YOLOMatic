@@ -44,7 +44,8 @@ datasets/my_dataset/
   test/labels/
 ```
 
-COCO JSON datasets are used for Detectron2, SAM 3 fine-tuning, and benchmark
-validation sets.
+COCO JSON datasets also work, and Detectron2 and SAM 3 fine-tuning need them. EoMT
+takes either format. To label your own images first, see
+[Labelling images](../guides/datasets.md#labelling-images).
 
 Related pages: [First training run](first-training-run.md), [Datasets](../guides/datasets.md), [Configuration](../reference/configuration.md).

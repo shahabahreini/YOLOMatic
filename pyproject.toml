@@ -8,7 +8,7 @@ authors = [
 ]
 dependencies = [
   # Core: configure, train (YOLO/RF-DETR), predict, prepare, augment, benchmark, TUI.
-  "ultralytics>=8.4,<9",
+  "ultralytics>=8.4.265,<9",
   "torch>=2.4,<3",
   "torchvision>=0.19,<1",
   "rfdetr[train,loggers,plus]>=1.6.5.post0,<2",

@@ -23,7 +23,7 @@ Prerequisites: Python 3.12 or 3.13 and [`uv`](https://docs.astral.sh/uv/).
 git clone https://github.com/shahabahreini/YOLOMatic.git
 cd YOLOMatic
 uv sync                       # base install + dev tools (pytest, ruff, pyrefly)
-uv sync --all-extras          # optional: export/tensorrt/clearml/viz/sam stacks
+uv sync --all-extras          # optional: export/tensorrt/clearml/viz/sam/eomt stacks
 uvx pre-commit install        # ruff + lockfile + hygiene checks on commit
 uv run yolomatic              # launch the TUI to confirm it works
 ```
@@ -61,7 +61,7 @@ fix(cli): handle missing 'val' key in data.yaml
 docs(readme): add comparison table vs Ultralytics CLI
 refactor(tui): cache terminal size via SIGWINCH
 test(prepare): cover rare-class seeding in smart split
-build(deps): bump rfdetr to 1.6.5.post0
+build(deps): bump rfdetr to 1.14.2
 ```
 
 Scopes mirror top-level folders under `src/` (`cli`, `datasets`, `models`, `trainers`, `utils`, `benchmark`, `augmentation`, `config`).
@@ -83,11 +83,11 @@ YOLOmatic intentionally supports many families. To add a new one:
 
 1. Add metadata to `src/yolomatic/models/data.py` (variants, tasks, checkpoint extension, recommended hyperparameters).
 2. Create a detector module under `src/yolomatic/models/` (e.g., `src/yolomatic/models/foo.py`) with `is_foo_model(name)` and any source-detection helpers.
-3. Add a trainer in `src/yolomatic/trainers/` if the family doesn't fit the existing Ultralytics/RF-DETR/SAM/Detectron2 routes.
+3. Add a trainer in `src/yolomatic/trainers/` if the family doesn't fit the existing Ultralytics/RF-DETR/EoMT/SAM/Detectron2 routes.
 4. Wire the trainer into the smart router in `src/yolomatic/trainers/yolo_trainer.py`.
 5. Add a guide page at `docs/guides/<family>.md` and link it from `mkdocs.yml`.
 6. Add tests covering config generation and source detection.
-7. Update `MODELS.md`, `llms.txt`, and `llms-full.txt`.
+7. Update `docs/guides/models.md`, `README.md`, `llms.txt`, `llms-full.txt` and the panels in `.github/readme/`.
 
 ## Reporting security issues
 

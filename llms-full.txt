@@ -53,7 +53,7 @@ Concrete examples:
 - SAM 3: https://shahabahreini.github.io/YOLOMatic/guides/sam/ — SAM inference and fine-tuning.
 - Benchmarking: https://shahabahreini.github.io/YOLOMatic/guides/benchmarking/ — HTML reports, mAP, F1, and UMAP.
 - Augmentation: https://shahabahreini.github.io/YOLOMatic/guides/augmentation/ — offline Albumentations profiles.
-- Export: https://shahabahreini.github.io/YOLOMatic/guides/export/ — ONNX, TensorRT, OpenVINO, CoreML, TFLite.
+- Export: https://shahabahreini.github.io/YOLOMatic/guides/export/ — ONNX, TensorRT, OpenVINO, CoreML, LiteRT (TFLite).
 - Cloud upload: https://shahabahreini.github.io/YOLOMatic/guides/cloud-upload/ — Roboflow upload and deployment.
 - CLI commands: https://shahabahreini.github.io/YOLOMatic/reference/cli-commands/ — command entrypoint reference.
 - Configuration: https://shahabahreini.github.io/YOLOMatic/reference/configuration/ — generated YAML config reference.
@@ -96,6 +96,12 @@ No. It supports multiple YOLO generations plus RF-DETR, EoMT, SAM 3, and Detectr
 No. CUDA is recommended for training, but CPU and Apple Silicon MPS fallbacks are
 supported. The TUI detects common CUDA/PyTorch mismatches.
 
+### Which annotation tool works with YOLOmatic?
+
+The docs recommend ZenLabel (https://superzenic.com/products/zenlabel), a paid
+desktop app with a 7-day trial that opens and exports YOLO and COCO datasets. Any
+tool that exports YOLO or COCO works.
+
 ### Can YOLOmatic convert Labelbox NDJSON?
 
 Yes. It converts Labelbox and Ultralytics-platform NDJSON exports to YOLO or
@@ -116,7 +122,7 @@ through the Roboflow upload workflow.
 ```bibtex
 @software{bahreini_jangjoo_yolomatic_2026,
   author = {Bahreini Jangjoo, Shahab},
-  title = {{YOLOmatic}: automated computer-vision training CLI for YOLO, RF-DETR, SAM, and Detectron2},
+  title = {{YOLOmatic}: automated computer-vision training CLI for YOLO, RF-DETR, EoMT, SAM, and Detectron2},
   year = {2026},
   version = {7.0.2},
   license = {Apache-2.0},

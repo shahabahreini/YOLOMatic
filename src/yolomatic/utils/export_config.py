@@ -8,7 +8,10 @@ from typing import Any, Protocol
 # excluded: it emits a dense class map with no boxes to suppress.
 DETECTION_LIKE_TASKS = frozenset({"detect", "segment", "pose", "obb"})
 ONNX_BACKED_FORMATS = frozenset({"onnx", "engine"})
-INT8_CAPABLE_FORMATS = frozenset({"engine", "tflite", "edgetpu"})
+# Formats whose exporter reads calibration images (the ``data`` argument).
+CALIBRATED_FORMATS = frozenset({"engine", "onnx", "openvino", "litert", "edgetpu", "rknn"})
+# Names Ultralytics 8.4.83 replaced. Saved configs may still use them.
+RENAMED_FORMATS = {"tflite": "litert", "tfjs": "litert"}
 # Which tasks each format can carry. Kept separate from DETECTION_LIKE_TASKS so that
 # excluding semantic from NMS handling does not also strip its export formats.
 TASK_LIMITED_FORMATS = {
@@ -41,16 +44,15 @@ FORMAT_PARAM_NAMES = {
         "device",
         "data",
     },
-    "openvino": {"half", "int8", "dynamic", "imgsz", "batch", "device", "data"},
-    "coreml": {"half", "int8", "nms", "imgsz", "batch", "device", "data"},
-    "ncnn": {"half", "imgsz", "batch", "device"},
-    "torchscript": {"half", "optimize", "imgsz", "batch", "device"},
-    "saved_model": {"int8", "keras", "imgsz", "batch", "device", "data"},
-    "tflite": {"int8", "imgsz", "batch", "device", "data"},
-    "tfjs": {"int8", "imgsz", "batch", "device", "data"},
-    "paddle": {"half", "imgsz", "batch", "device"},
-    "edgetpu": {"imgsz", "batch", "device"},
-    "mnn": {"half", "int8", "imgsz", "batch", "device", "data"},
+    "openvino": {"half", "int8", "dynamic", "nms", "imgsz", "batch", "device", "data"},
+    "coreml": {"half", "int8", "nms", "imgsz", "batch", "device"},
+    "ncnn": {"half", "imgsz", "device"},
+    "torchscript": {"half", "dynamic", "nms", "imgsz", "batch", "device"},
+    "saved_model": {"nms", "imgsz", "batch", "device"},
+    "litert": {"int8", "imgsz", "batch", "device", "data"},
+    "paddle": {"imgsz", "batch", "device"},
+    "edgetpu": {"imgsz", "device", "data"},
+    "mnn": {"half", "int8", "dynamic", "nms", "imgsz", "batch", "device"},
     "rknn": {"half", "int8", "imgsz", "batch", "device", "data"},
 }
 
@@ -134,7 +136,7 @@ def applicable_export_param_names(
         names.discard("simplify")
         names.discard("opset")
 
-    if target_format not in INT8_CAPABLE_FORMATS:
+    if target_format not in CALIBRATED_FORMATS:
         names.discard("data")
 
     return names
@@ -205,3 +207,37 @@ def build_export_kwargs(
         export_kwargs["opset"] = 12
 
     return export_kwargs
+
+
+def to_ultralytics_export_args(
+    params: dict[str, Any],
+    warn: Callable[[str], None] | None = None,
+) -> dict[str, Any]:
+    """Translate YOLOmatic export settings into arguments Ultralytics accepts.
+
+    Ultralytics stops the whole export when it gets an argument the format does not
+    support, even one left over from an older config. The supported list is read from
+    the installed Ultralytics, so it follows upgrades.
+    """
+    from ultralytics.engine.exporter import export_formats
+
+    args = {key: value for key, value in params.items() if key not in {"trt_dynamic_batch", "keras"}}
+    fmt = str(args.get("format") or "onnx").lower()
+    args["format"] = fmt = RENAMED_FORMATS.get(fmt, fmt)
+
+    # "quantize" replaced the half/int8 switches; int8 wins, as it does in Ultralytics.
+    half, int8 = args.pop("half", False), args.pop("int8", False)
+    if args.get("quantize") is None and (half or int8):
+        args["quantize"] = 8 if int8 else 16
+
+    table = export_formats()
+    by_format = dict(zip(table["Argument"], table["Arguments"]))
+    supported = by_format.get(fmt)
+    if supported is None:  # an alias such as "tensorrt": Ultralytics resolves it
+        return args
+    format_specific = {name for names in by_format.values() for name in names}
+    dropped = [name for name in args if name in format_specific and name not in supported]
+    ignored = [name for name in dropped if args[name] not in (None, False, "") and (name, args[name]) != ("batch", 1)]
+    if ignored and warn is not None:
+        warn(f"[yellow]{fmt} export does not support: {', '.join(ignored)}. Ignored.[/yellow]")
+    return {name: value for name, value in args.items() if name not in dropped}

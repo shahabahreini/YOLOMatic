@@ -60,7 +60,7 @@ so speeds can only be compared within one source.
 
 ## Benchmark Compatibility
 
-The **Benchmark & Vector Analysis** feature (`Evaluate & Monitor -> Benchmark Models` or `uv run yolomatic-benchmark`) supports Ultralytics YOLO checkpoints and exported model artifacts that can be loaded by `ultralytics.YOLO`, including `.pt`, ONNX, TensorRT `.engine`, TorchScript, OpenVINO, TFLite, and other standard Ultralytics export targets. Task type (detection vs. segmentation) is auto-detected at runtime.
+The **Benchmark & Vector Analysis** feature (`Evaluate & Monitor -> Benchmark Models` or `uv run yolomatic-benchmark`) supports Ultralytics YOLO checkpoints and exported model artifacts that can be loaded by `ultralytics.YOLO`, including `.pt`, ONNX, TensorRT `.engine`, TorchScript, OpenVINO, LiteRT (`.tflite`), and other standard Ultralytics export targets. The task is detected from the model.
 
 | Artifact Type | Benchmark Support |
 |---|---|
@@ -72,7 +72,7 @@ The **Benchmark & Vector Analysis** feature (`Evaluate & Monitor -> Benchmark Mo
 | Detectron2 (`.pth`) | Not yet supported |
 | EoMT (folder) | Not yet supported |
 
-Annotation format: COCO JSON (`_annotations.coco.json`). Roboflow export with COCO preset is directly compatible. YOLOmatic also includes a Labelbox NDJSON to COCO converter to assist with preparing custom validation sets.
+Use a YOLO dataset with a `data.yaml`, or COCO JSON (`_annotations.coco.json`) for a single validation split. See [Benchmarking](benchmarking.md).
 
 ---
 
@@ -531,7 +531,7 @@ Parallel families:
 - [YOLOv10 Documentation](https://docs.ultralytics.com/models/yolov10/)
 - [YOLOv9 Documentation](https://docs.ultralytics.com/models/yolov9/)
 - [YOLOv8 Documentation](https://docs.ultralytics.com/models/yolov8/)
-- [Ultralytics Model Hub](https://docs.ultralytics.com/models/)
+- [Ultralytics models](https://docs.ultralytics.com/models/)
 - [RF-DETR GitHub](https://github.com/roboflow/rf-detr)
 - [EoMT on GitHub](https://github.com/tue-mps/eomt)
 - [SAM 3 on HuggingFace](https://huggingface.co/facebook/sam3)

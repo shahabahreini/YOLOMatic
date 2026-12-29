@@ -352,7 +352,7 @@ def check_hf_auth() -> str | None:
     """Return the active HuggingFace token, or None if not authenticated.
 
     Checks in order: HF_TOKEN env var, HUGGING_FACE_HUB_TOKEN env var,
-    hf cached token at ~/.huggingface/token.
+    hf cached token at ~/.cache/huggingface/token.
     """
     import os
     token = os.environ.get("HF_TOKEN") or os.environ.get("HUGGING_FACE_HUB_TOKEN")

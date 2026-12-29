@@ -95,7 +95,7 @@ class SanitizeTrainingParamsTests(unittest.TestCase):
         self.assertEqual(out["hsv_h"], 0.0)
         self.assertEqual(out["degrees"], 180.0)
         self.assertEqual(out["fraction"], 1.0)
-        self.assertEqual(out["label_smoothing"], 0.9)
+        self.assertNotIn("label_smoothing", out)  # removed by Ultralytics
 
     def test_batch_rules(self) -> None:
         self.assertEqual(ac.sanitize_training_params({"batch": 0})["batch"], 1)
@@ -257,11 +257,13 @@ class FetchMultimodalModelsTests(unittest.TestCase):
                 {"id": "gpt-4o-audio-preview"},
                 {"id": "text-embedding-3-small"},
                 {"id": "gpt-4.1-mini"},
+                {"id": "gpt-6-luna"},
+                {"id": "gpt-3.5-turbo"},
             ]
         }
         with mock.patch.object(ac, "make_http_request", return_value=(200, res)):
             models = ac.fetch_multimodal_models("OpenAI", "key")
-        self.assertEqual(models, ["gpt-4.1-mini", "gpt-4o"])
+        self.assertEqual(models, ["gpt-4.1-mini", "gpt-4o", "gpt-6-luna"])
 
     def test_error_raises_clean_message(self) -> None:
         with mock.patch.object(ac, "make_http_request", return_value=(0, {"error": "ConnectionError: down"})):
@@ -328,11 +330,11 @@ class QueryLlmMultimodalTests(unittest.TestCase):
 
 class FreeTierClassifierTests(unittest.TestCase):
     def test_flash_models_are_free_tier(self) -> None:
-        for name in ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite"):
+        for name in ("gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"):
             self.assertTrue(ac.is_free_tier_gemini_model(name), name)
 
     def test_pro_models_are_not_free_tier(self) -> None:
-        for name in ("gemini-2.5-pro", "gemini-1.5-pro"):
+        for name in ("gemini-3.1-pro-preview", "gemini-2.5-pro"):
             self.assertFalse(ac.is_free_tier_gemini_model(name), name)
 
 
@@ -373,23 +375,23 @@ class MakeHttpRequestFreeTierTests(unittest.TestCase):
 class QueryLlmFreeTierFallbackTests(unittest.TestCase):
     def test_gemini_falls_back_to_flash(self) -> None:
         def fake(provider, api_key, model_name, *a, **kw):
-            if model_name == "gemini-2.5-pro":
+            if model_name == "gemini-3.1-pro-preview":
                 raise ac.GeminiFreeTierUnavailable(model_name)
             return f"ok:{model_name}"
 
         with mock.patch.object(ac, "query_llm_multimodal", side_effect=fake):
             text, used = ac.query_llm_with_free_tier_fallback(
-                "Gemini", "key", "gemini-2.5-pro", "prompt", [],
+                "Gemini", "key", "gemini-3.1-pro-preview", "prompt", [],
             )
-        self.assertEqual(used, "gemini-2.5-flash")
-        self.assertEqual(text, "ok:gemini-2.5-flash")
+        self.assertEqual(used, "gemini-3.8-flash")
+        self.assertEqual(text, "ok:gemini-3.8-flash")
 
     def test_returns_requested_model_when_it_works(self) -> None:
         with mock.patch.object(ac, "query_llm_multimodal", return_value="fine"):
             text, used = ac.query_llm_with_free_tier_fallback(
-                "Gemini", "key", "gemini-2.5-flash", "prompt", [],
+                "Gemini", "key", "gemini-3.8-flash", "prompt", [],
             )
-        self.assertEqual((text, used), ("fine", "gemini-2.5-flash"))
+        self.assertEqual((text, used), ("fine", "gemini-3.8-flash"))
 
     def test_all_fallbacks_blocked_raises_clear_error(self) -> None:
         def always_blocked(provider, api_key, model_name, *a, **kw):
@@ -397,9 +399,9 @@ class QueryLlmFreeTierFallbackTests(unittest.TestCase):
 
         with mock.patch.object(ac, "query_llm_multimodal", side_effect=always_blocked):
             with self.assertRaises(ValueError) as ctx:
-                ac.query_llm_with_free_tier_fallback("Gemini", "key", "gemini-2.5-pro", "p", [])
+                ac.query_llm_with_free_tier_fallback("Gemini", "key", "gemini-3.1-pro-preview", "p", [])
         self.assertNotIsInstance(ctx.exception, ac.GeminiFreeTierUnavailable)
-        self.assertIn("gemini-2.5-flash", str(ctx.exception))
+        self.assertIn("gemini-3.8-flash", str(ctx.exception))
 
     def test_openai_does_not_fall_back(self) -> None:
         def fake(provider, api_key, model_name, *a, **kw):
@@ -407,7 +409,7 @@ class QueryLlmFreeTierFallbackTests(unittest.TestCase):
 
         with mock.patch.object(ac, "query_llm_multimodal", side_effect=fake):
             with self.assertRaises(ac.GeminiFreeTierUnavailable):
-                ac.query_llm_with_free_tier_fallback("OpenAI", "key", "gpt-4o", "p", [])
+                ac.query_llm_with_free_tier_fallback("OpenAI", "key", "gpt-6-luna", "p", [])
 
 
 class GetDatasetAiSummaryTests(unittest.TestCase):
@@ -468,7 +470,7 @@ class ProjectDescriptionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_settings_path = Path(temp_dir) / "yolomatic_settings.yaml"
             with mock.patch("yolomatic.config.settings.SETTINGS_PATH", temp_settings_path), \
-                 mock.patch("yolomatic.utils.ai_client.verify_ai_setup", return_value=(True, "Gemini", "mock-key", "gemini-2.5-flash")):
+                 mock.patch("yolomatic.utils.ai_client.verify_ai_setup", return_value=(True, "Gemini", "mock-key", "gemini-3.8-flash")):
                 
                 # Mock choice returns "Apply AI Recommendation and Save Config"
                 mock_choice.return_value = "Apply AI Recommendation and Save Config"
@@ -478,7 +480,7 @@ class ProjectDescriptionTests(unittest.TestCase):
                 
                 # Mock details and LLM call
                 mock_summary.return_value = ({"total_images": 1, "splits": {}}, [])
-                mock_llm.return_value = ('{"suggested_name": "test", "rationale": "ok", "training": {}}', "gemini-2.5-flash")
+                mock_llm.return_value = ('{"suggested_name": "test", "rationale": "ok", "training": {}}', "gemini-3.8-flash")
 
                 # First run
                 ac.run_ai_recommendation_flow("YOLO11N", "datasets/test_ds")

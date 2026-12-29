@@ -1266,7 +1266,7 @@ class YOLOConfigGenerator(BaseConfigGenerator):
             "dataset": dataset_config,
             "export": {
                 "format": "onnx",
-                "optimize": True,
+                "optimize": False,
                 "half": False,
                 "nms": True,
                 "int8": False,

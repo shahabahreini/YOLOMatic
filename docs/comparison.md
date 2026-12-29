@@ -5,7 +5,7 @@ description: "How YOLOmatic compares with the Ultralytics CLI, Roboflow and host
 
 # Comparison
 
-| Capability | YOLOmatic | Ultralytics CLI | Roboflow | YOLO Hub-style tools |
+| Capability | YOLOmatic | Ultralytics CLI | Roboflow | Ultralytics Platform and similar |
 | --- | --- | --- | --- | --- |
 | Interactive terminal wizard | Yes | Limited | Web UI | Web UI |
 | Multiple YOLO generations | Yes | Yes | Export/deploy focused | Varies |

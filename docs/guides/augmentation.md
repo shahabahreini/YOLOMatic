@@ -1,6 +1,6 @@
 ---
 title: "Offline dataset augmentation with Albumentations"
-description: "Offline dataset augmentation with Albumentations profiles, 20+ transforms, split redistribution, and YOLO/COCO output formats."
+description: "Offline dataset augmentation with Albumentations profiles, 40 transforms, split redistribution, and YOLO/COCO output formats."
 ---
 
 # Augmentation
@@ -79,58 +79,24 @@ run therefore leaves the previous output dataset intact.
 
 ## Transforms
 
-YOLOmatic exposes 20+ Albumentations transforms organized into five categories. Each transform has an independent enable toggle, probability, and configurable parameters.
+YOLOmatic offers 40 Albumentations transforms. Each has its own on/off switch, probability and settings.
 
-### Geometric
-
-| Transform | What It Does |
+| Group | Transforms |
 |---|---|
-| `HorizontalFlip` | Mirror image left/right |
-| `VerticalFlip` | Flip image upside down |
-| `RandomRotate90` | Rotate by 0°, 90°, 180°, or 270° |
-| `Rotate` | Arbitrary angle rotation |
-| `ShiftScaleRotate` | Combined shift, scale, and rotation |
-| `RandomCrop` | Crop a random sub-region |
-| `PadIfNeeded` | Pad image to a minimum size |
-| `Perspective` | 3D perspective warp |
-| `Affine` | General affine transform (shear, scale, translate) |
+| Geometric | `HorizontalFlip`, `VerticalFlip`, `D4`, `RandomRotate90`, `Transpose`, `Rotate` |
+| Affine | `Affine`, `RandomScale` |
+| Crops | `RandomCrop`, `Pad` |
+| Distortion | `Perspective`, `ElasticTransform`, `GridDistortion`, `OpticalDistortion` |
+| Color | `RandomBrightnessContrast`, `ColorJitter`, `Solarize`, `Posterize`, `Equalize`, `ToGray` |
+| HSV / RGB | `HueSaturationValue`, `RGBShift` |
+| Noise | `GaussNoise`, `ISONoise`, `MultiplicativeNoise`, `ShotNoise` |
+| Blur | `GaussianBlur`, `MedianBlur`, `MotionBlur`, `AdvancedBlur` |
+| Enhancement | `CLAHE`, `Sharpen`, `UnsharpMask` |
+| Weather | `RandomFog`, `RandomRain`, `RandomShadow`, `RandomSunFlare` |
+| Compression | `ImageCompression`, `Downscale` |
+| Dropout | `CoarseDropout` |
 
-### Color / Photometric
-
-| Transform | What It Does |
-|---|---|
-| `RandomBrightnessContrast` | Vary brightness and contrast independently |
-| `HueSaturationValue` | Shift hue, saturation, value channels |
-| `CLAHE` | Adaptive histogram equalization |
-| `ToGray` | Convert to grayscale (probability-gated) |
-| `ChannelShuffle` | Randomly swap R/G/B channels |
-| `ColorJitter` | Combined brightness, contrast, saturation, hue |
-
-### Blur / Noise
-
-| Transform | What It Does |
-|---|---|
-| `GaussianBlur` | Gaussian kernel blur |
-| `MotionBlur` | Directional motion blur |
-| `GaussNoise` | Add Gaussian random noise |
-| `ISONoise` | Simulate camera sensor noise |
-
-### Weather / Outdoor
-
-| Transform | What It Does |
-|---|---|
-| `RandomFog` | Overlay simulated fog |
-| `RandomRain` | Overlay rain streaks |
-| `RandomShadow` | Add random shadow regions |
-| `RandomSnow` | Overlay snow specks |
-| `RandomSunFlare` | Add sun-flare lens artifact |
-
-### Erasing / Cutout
-
-| Transform | What It Does |
-|---|---|
-| `CoarseDropout` | Replace random regions with black/noise |
-| `GridDropout` | Remove grid-aligned patches |
+The wizard explains each transform. Flips are left out for pose datasets when they would mix up left and right keypoints.
 
 ---
 
@@ -162,7 +128,7 @@ After augmentation, choose one of the following output formats:
 | **YOLO Segmentation** | `train/images`, `train/labels` with `.txt` polygon annotations |
 | **COCO JSON** | `train/images`, `_annotations.coco.json` with full COCO structure |
 
-COCO output is required when the augmented dataset will be used for Detectron2 training, SAM 3 fine-tuning, or the YOLOmatic benchmark engine.
+Choose COCO output for Detectron2 training or SAM 3 fine-tuning. The other families and the benchmark accept YOLO output.
 
 ---
 

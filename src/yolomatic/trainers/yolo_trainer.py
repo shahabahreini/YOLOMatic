@@ -30,6 +30,7 @@ from yolomatic.models.rfdetr import is_rfdetr_model
 from yolomatic.trainers.common import effective_clearml_settings
 from yolomatic.ui.theme import CONSOLE, safe
 from yolomatic.utils.cli import NAV_BACK, get_user_choice
+from yolomatic.utils.export_config import to_ultralytics_export_args
 from yolomatic.utils.logging_setup import log_exception
 from yolomatic.utils.ml_dependencies import (
     MLDependencyError,
@@ -104,7 +105,7 @@ def disable_ultralytics_clearml_callbacks(model):
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="Train a YOLO or RF-DETR model from a YAML configuration file."
+        description="Train a YOLO, RF-DETR, EoMT, SAM 3 or Detectron2 model from a YAML configuration file."
     )
     parser.add_argument(
         "--config",
@@ -532,7 +533,7 @@ def main() -> CommandResult:
                 "[bold yellow]YOLO-NAS support is deprecated in this build.[/bold yellow]\n\n"
                 "SuperGradients conflicts with RF-DETR's training dependency stack, "
                 "so YOLOmatic no longer installs or routes YOLO-NAS training. "
-                "Create a YOLO or RF-DETR config instead."
+                "Create a config for another model family instead."
             )
             return CommandResult.failed("YOLO-NAS configs are no longer supported.")
 
@@ -699,7 +700,10 @@ def main() -> CommandResult:
 
         try:
             post_step("Validation", lambda: model.val(data=resolved_data_yaml))
-            exported = post_step("Export", lambda: model.export(**export_params))
+            exported = post_step(
+                "Export",
+                lambda: model.export(**to_ultralytics_export_args(export_params, warn=console.print)),
+            )
             if exported:
                 outputs["Export"] = Path(str(exported))
             post_step("ClearML model upload", lambda: upload_clearml_final_model(task, run_dir, clearml_settings))

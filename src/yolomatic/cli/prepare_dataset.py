@@ -33,6 +33,7 @@ from yolomatic.utils.cli import (
 from yolomatic.utils.jobs import JobStatus, ProgressState, run_with_progress
 from yolomatic.utils.logging_setup import log_exception
 from yolomatic.utils.project import (
+    LABELLING_HINT,
     calculate_folder_size,
     format_size,
     list_dataset_directories,
@@ -92,7 +93,7 @@ def _quick_source_description(path: Path) -> str:
             line_count = 0
         return (
             f"[bold cyan]{path.name}[/bold cyan]\n\n"
-            "Format: [yellow]Labelbox NDJSON[/yellow]\n"
+            "Format: [yellow]Labelbox or Ultralytics NDJSON[/yellow]\n"
             f"Rows: [yellow]{line_count}[/yellow]\n\n"
             "[dim]Images will be downloaded into a temporary directory before splitting.[/dim]"
         )
@@ -140,7 +141,7 @@ def _select_source() -> Path | None:
                 "YOLOmatic detects data.yaml, dataset.yaml, or COCO annotations."
             ),
             "Enter NDJSON File Path": (
-                "Use a Labelbox .ndjson export. Referenced images are downloaded "
+                "Use a Labelbox or Ultralytics .ndjson export. Referenced images are downloaded "
                 "before splitting and writing the final dataset."
             ),
         },
@@ -160,7 +161,7 @@ def _select_source() -> Path | None:
                 [*labels, "Enter Manual Path", "Back"],
                 allow_back=True,
                 title=f"Select NDJSON Export ({len(detected)} found)",
-                text="Choose a detected Labelbox NDJSON export or enter a path manually:",
+                text="Choose a detected NDJSON export or enter a path manually:",
                 descriptions={label: _quick_source_description(path) for label, path in path_by_label.items()},
                 breadcrumbs=["YOLOmatic", "Prepare Dataset", "NDJSON"],
                 tip="Detected files include top-level .ndjson exports and any .ndjson under datasets/.",
@@ -177,7 +178,7 @@ def _select_source() -> Path | None:
                 "source",
                 "",
                 "str",
-                "Path to Labelbox .ndjson file",
+                "Path to the Labelbox or Ultralytics .ndjson file",
                 "Enter an absolute path or a path relative to the project root.",
             ),
             "",
@@ -200,7 +201,8 @@ def _select_source() -> Path | None:
         console.print(Panel(
             "[bold yellow]No datasets found under ./datasets/.[/bold yellow]\n\n"
             "Place a YOLO or COCO dataset (with a data.yaml) in the datasets/ folder "
-            "first, or use 'Convert Dataset Format' to import from Labelbox.",
+            "first, or use 'Convert Dataset Format' to import a Labelbox or Ultralytics export.\n\n"
+            f"{LABELLING_HINT}",
             border_style="yellow",
         ))
         input("\nPress Enter to continue...")
@@ -530,8 +532,8 @@ def interactive_main() -> CommandResult:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Prepare and split YOLO, COCO, or Labelbox NDJSON datasets.")
-    parser.add_argument("--source", type=Path, help="Source dataset directory or Labelbox .ndjson file.")
+    parser = argparse.ArgumentParser(description="Prepare and split YOLO, COCO, or Labelbox / Ultralytics NDJSON datasets.")
+    parser.add_argument("--source", type=Path, help="Source dataset directory, or a Labelbox or Ultralytics .ndjson file.")
     parser.add_argument("--format", choices=sorted(OUTPUT_FORMATS), default="YOLO Detection", help="Output dataset format.")
     parser.add_argument("--output-root", type=Path, default=Path("datasets"), help="Directory where versioned outputs are created.")
     parser.add_argument("--slug", help="Output dataset slug. _vNNN is added automatically when omitted.")

@@ -32,6 +32,7 @@ from yolomatic.config.parameters import (  # noqa: E402
     parameters_for,
 )
 from yolomatic.config.settings import (
+    DEFAULT_AI_MODEL,
     load_settings,
     reset_settings,
     roboflow_credential_status,
@@ -61,6 +62,7 @@ from yolomatic.utils.cli import (
 )
 from yolomatic.utils.ml_dependencies import MLDependencyError, import_torch
 from yolomatic.utils.project import (
+    LABELLING_HINT,
     FineTuneCandidate,
     find_finetune_candidates,
     format_size,
@@ -463,6 +465,7 @@ def list_datasets(wizard_steps: list[str] | None = None, wizard_current_step: in
             console.print(
                 f"❌ No datasets found in '{datasets_folder}' folder.", style="bold red"
             )
+            console.print(LABELLING_HINT)
             input("\nPress Enter to return...")
             return None
 
@@ -991,7 +994,7 @@ def update_config(
         console.print(
             "[bold yellow]YOLO-NAS support is deprecated in this build.[/bold yellow]\n\n"
             "SuperGradients conflicts with RF-DETR's training dependency stack. "
-            "Choose a YOLO, RF-DETR, or Detectron2 model instead."
+            "Choose another model family instead."
         )
         return False
     else:
@@ -2094,10 +2097,12 @@ def main(argv: list[str] | None = None):
     if cli_args.command:
         import importlib
 
+        from yolomatic.cli.entrypoints import wizard_help
         from yolomatic.cli.result import run_standalone
 
         module_name, _help = SUBCOMMANDS[cli_args.command]
         sys.argv = [f"yolomatic {cli_args.command}", *cli_args.args]
+        wizard_help(module_name, sys.argv[0], cli_args.args)
         run_standalone(importlib.import_module(module_name).main)
 
     from yolomatic.utils.tui import NonInteractiveTerminalError, terminal_is_interactive
@@ -2388,7 +2393,7 @@ def _settings_definitions() -> list[ParameterDefinition]:
         ParameterDefinition(
             "selected_model",
             "AI",
-            "gemini-2.5-flash",
+            DEFAULT_AI_MODEL,
             "str",
             "AI Model Name",
             "Selected model for AI Recommendation flows.",
@@ -2686,7 +2691,7 @@ def settings_ai_page() -> None:
             elif key == "model":
                 content_items.append(Text(f"Configure the active multimodal model for {self.provider} API recommendations.", style="bold cyan"))
                 content_items.append(Text(""))
-                content_items.append(Text("Choosing a smaller, faster model (like gemini-2.5-flash) is highly recommended for quick hyperparameter recommendations.", style="dim"))
+                content_items.append(Text("Choosing a smaller, faster model (like Gemini Flash) is highly recommended for quick hyperparameter recommendations.", style="dim"))
                 content_items.append(Text(""))
                 content_items.append(Text.from_markup(f"Active Model: [bold yellow]{self.selected_model}[/bold yellow]"))
                 content_items.append(Text(""))
@@ -2695,7 +2700,7 @@ def settings_ai_page() -> None:
                     content_items.append(Text("Navigate & select a model:", style="bold cyan"))
                     content_items.append(Text(""))
                     
-                    models = self.model_list if self.model_list else ["gemini-2.5-flash"]
+                    models = self.model_list if self.model_list else [DEFAULT_AI_MODEL]
                     visible_count = 5
                     start = max(0, min(self.model_scroll_index - visible_count // 2, len(models) - visible_count))
                     end = min(start + visible_count, len(models))
@@ -2907,7 +2912,7 @@ def settings_ai_page() -> None:
     settings = load_settings()
     ai_config = settings.setdefault("ai", {})
     provider = ai_config.get("provider", "Gemini")
-    selected_model = ai_config.get("selected_model", "gemini-2.5-flash")
+    selected_model = ai_config.get("selected_model", DEFAULT_AI_MODEL)
     gemini_key = ai_config.get("gemini_api_key", "")
     openai_key = ai_config.get("openai_api_key", "")
     gemini_models = ai_config.get("gemini_models", list(FALLBACK_MODELS.get("Gemini", [])))
@@ -3235,16 +3240,16 @@ def _main_loop_iteration():
                 ),
                 "Prepare / Split Dataset": (
                     "Create a versioned, training-ready YOLO or COCO dataset from a YOLO folder, "
-                    "COCO folder, or Labelbox NDJSON export. Includes guided split presets, "
+                    "COCO folder, or Labelbox / Ultralytics NDJSON export. Includes guided split presets, "
                     "class-balanced assignment, validation warnings, and manifest metadata."
                 ),
                 "Configure Model": (
-                    "Walk through the YOLOmatic wizard to pick a YOLO or RF-DETR family, choose a "
+                    "Walk through the YOLOmatic wizard to pick a model family, choose a "
                     "variant that fits your hardware, and auto-generate a training YAML "
                     "tailored to your dataset and system resources."
                 ),
                 "Configure Fine-Tune": (
-                    "Find an existing Ultralytics .pt or RF-DETR .pth checkpoint, bind it to a dataset, "
+                    "Find a checkpoint you trained earlier (YOLO, RF-DETR, EoMT and others), bind it to a dataset, "
                     "and generate a fresh fine-tuning YAML using YOLOmatic's current "
                     "hardware-aware recommendations."
                 ),
@@ -3254,8 +3259,8 @@ def _main_loop_iteration():
                     "training/export values, and save a new config."
                 ),
                 "Train Model": (
-                    "Train (and validate + export) a YOLO or RF-DETR model using one of "
-                    "the saved configs under ./configs. Routes each model family to its native trainer."
+                    "Train a model using one of "
+                    "the saved configs under ./configs. YOLO and RF-DETR runs are also validated and exported. Routes each model family to its native trainer."
                 ),
                 "Run Prediction": (
                     "Run inference on a single image or a folder of images using trained "
@@ -3267,11 +3272,11 @@ def _main_loop_iteration():
                     "images automatically."
                 ),
                 "Benchmark Models": (
-                    "Evaluate one or more trained checkpoints (.pt) on a COCO-format "
-                    "validation dataset. Computes mAP@50, mAP@50:95, F1, precision, recall, "
+                    "Evaluate one or more Ultralytics checkpoints or exported models on a "
+                    "labelled dataset. Computes mAP@50, mAP@50:95, F1, precision, recall, "
                     "and per-image rankings split by object size. Generates an interactive "
                     "Plotly HTML report with UMAP vector analysis for exploring model "
-                    "strengths and failure cases — works for both detection and segmentation."
+                    "strengths and failure cases. Works for detection, segmentation, pose (boxes) and semantic models."
                 ),
                 "SAM Segment": (
                     "Run SAM 3 (Meta's Segment Anything Model) inference on images.\n\n"

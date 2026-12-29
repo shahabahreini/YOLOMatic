@@ -47,7 +47,7 @@ ai:
   provider: Gemini
   gemini_api_key: ""
   openai_api_key: ""
-  selected_model: gemini-2.5-flash
+  selected_model: gemini-3.8-flash
 ```
 
 ---
@@ -62,10 +62,10 @@ Controls ClearML experiment tracking. See [ClearML guide](../guides/clearml.md) 
 | `require_configured` | bool | `false` | When `true`, training is blocked if ClearML credentials are not present; when `false`, training can continue without ClearML after a prompt |
 | `project_name_template` | string | `"{family} Training - {model}"` | Python format string for the ClearML project name; `{family}` and `{model}` are substituted at runtime |
 | `task_name_format` | string | `"%Y-%m-%d-%H-%M"` | Python `strftime` format string for the ClearML task name |
-| `upload_final_model` | bool | `true` | Upload `best.pt` as a registered ClearML model artifact after training |
-| `upload_artifacts` | bool | `true` | Upload the generated training YAML and other run files as ClearML artifacts |
+| `upload_final_model` | bool | `true` | Upload the best checkpoint as a ClearML artifact after training |
+| `upload_artifacts` | bool | `true` | Reserved. It has no effect yet |
 | `log_hyperparameters` | bool | `true` | Log all training hyperparameters to the ClearML Task |
-| `log_dataset_summary` | bool | `true` | Log dataset class counts and split sizes to the ClearML Task |
+| `log_dataset_summary` | bool | `true` | Reserved. It has no effect yet |
 
 ---
 
@@ -75,7 +75,7 @@ Controls Roboflow upload and deployment defaults. See [Cloud Upload guide](../gu
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `upload_wizard_enabled` | bool | `true` | Show the Roboflow upload wizard step after training completes |
+| `upload_wizard_enabled` | bool | `true` | Show **Upload to Roboflow** in the main menu |
 | `auto_upload_after_training` | bool | `false` | Automatically upload to Roboflow at the end of training without a prompt (requires credentials in `.env`) |
 | `auto_upload_weight` | string | `"best.pt"` | Which weight file to upload when `auto_upload_after_training` is true |
 | `default_model_name_template` | string | `"{run_name}-best"` | Format string for the Roboflow model name; `{run_name}` is substituted from the training run directory name |
@@ -109,7 +109,7 @@ Controls paths used by Ultralytics-platform workflows (dataset download, model d
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `default_dataset_download_dir` | string | `"datasets/ultralytics/downloads"` | Directory where Ultralytics-platform dataset downloads are saved |
-| `default_model_download_dir` | string | `"weights/ultralytics"` | Directory where pretrained Ultralytics weights are cached |
+| `default_model_download_dir` | string | `"weights/ultralytics"` | Reserved. It has no effect yet |
 | `default_output_root` | string | `"datasets"` | Root directory for converted or prepared datasets |
 
 ---
@@ -121,9 +121,9 @@ Controls TUI verbosity — how much explanatory text YOLOmatic shows during wiza
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `mode` | string | `"guided"` | Verbosity preset: `guided` (full explanations), `concise` (shorter prompts), or `quiet` (minimal output) |
-| `show_setup_guidance` | bool | `true` | Show setup and configuration guidance panels at the start of wizard flows |
-| `show_success_panels` | bool | `true` | Show success confirmation panels after completed steps |
-| `show_skip_reasons` | bool | `true` | Explain why optional steps are being skipped |
+| `show_setup_guidance` | bool | `true` | Reserved. It has no effect yet |
+| `show_success_panels` | bool | `true` | Reserved. It has no effect yet |
+| `show_skip_reasons` | bool | `true` | Reserved. It has no effect yet |
 
 ### Narrative Modes
 
@@ -137,17 +137,17 @@ Controls TUI verbosity — how much explanatory text YOLOmatic shows during wiza
 
 ## `ai` Section
 
-Controls the AI provider used for intelligent suggestions inside the TUI (dataset analysis, config recommendations).
+Controls the AI provider used for intelligent suggestions inside the TUI (training settings and augmentation profiles).
 
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `provider` | string | `"Gemini"` | AI provider: `"Gemini"` or `"OpenAI"` |
-| `gemini_api_key` | string | `""` | Google Gemini API key; leave blank to use the `GEMINI_API_KEY` environment variable |
-| `openai_api_key` | string | `""` | OpenAI API key; leave blank to use the `OPENAI_API_KEY` environment variable |
-| `selected_model` | string | `"gemini-2.5-flash"` | Model ID to use for AI-assisted features |
+| `gemini_api_key` | string | `""` | Google Gemini API key. A key entered in the app goes to your operating system's credential store, not this file. Leave blank to use the `GEMINI_API_KEY` environment variable |
+| `openai_api_key` | string | `""` | OpenAI API key, stored the same way. Leave blank to use the `OPENAI_API_KEY` environment variable |
+| `selected_model` | string | `"gemini-3.8-flash"` | Model ID to use. **Settings → AI Recommendations** fetches the current list from the provider |
 
 !!! tip "Prefer environment variables for API keys"
-    Do not store API keys in `yolomatic_settings.yaml` if the file is committed to version control. Set `GEMINI_API_KEY` or `OPENAI_API_KEY` in your shell or `.env` instead.
+    Do not type API keys into `yolomatic_settings.yaml` by hand. Set `GEMINI_API_KEY` or `OPENAI_API_KEY` in your shell or `.env` instead.
 
 ---
 
