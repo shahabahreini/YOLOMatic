@@ -322,6 +322,8 @@ def model_chart_short_name(full: str) -> str:
             name = name[: -len(suffix)]
             task_tag = suffix
             break
+    if "-" in name and not name.lower().startswith("yolo"):
+        return name.rsplit("-", 1)[1]  # RF-DETR-Seg-Nano, EoMT-L-640: the last part is the size
     label = name[-1:].upper() if name else full
     return label + task_tag.replace("-seg", "")
 

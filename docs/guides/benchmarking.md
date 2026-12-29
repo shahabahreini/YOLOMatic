@@ -26,7 +26,7 @@ Before running the benchmark wizard you need:
 COCO JSON validation sets can be exported from Roboflow using the COCO export preset, or generated from Labelbox NDJSON using `yolomatic-convert`.
 
 !!! note "RF-DETR, SAM, and Detectron2 are not supported"
-    The benchmark engine currently targets Ultralytics YOLO checkpoints and exports that can be loaded by `ultralytics.YOLO`. RF-DETR, SAM 3.1, and Detectron2 use their own evaluation paths.
+    The benchmark engine currently targets Ultralytics YOLO checkpoints and exports that can be loaded by `ultralytics.YOLO`. RF-DETR, SAM 3, and Detectron2 use their own evaluation paths.
 
 ---
 

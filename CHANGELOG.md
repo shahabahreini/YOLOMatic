@@ -1,3 +1,24 @@
+## [Unreleased]
+
+### Added
+- EoMT with a DINOv3 ViT-L backbone, for instance segmentation (640 and 1280) and semantic segmentation (512). Train, fine-tune again and predict from the same menus and commands as the other models. Needs the new `eomt` extra. See the EoMT guide for dataset rules, memory use and licence.
+- RF-DETR Atto, Femto and Pico detection models (PML-1.0 licence, `rfdetr[plus]`).
+
+### Changed
+- All YOLO and RF-DETR figures now match the official pages as of 2026-12-29, in the menus and the docs. Ultralytics changed its test hardware, so YOLO speeds are not comparable with those shown before.
+- SAM now uses `facebook/sam3`. SAM 3.1 is no longer offered because its weights are not published in a format Transformers can load. Configs that name `facebook/sam3.1` stop with a message that says what to change.
+- `yolomatic predict` no longer asks for a mode when `--source` is given.
+- Locked dependencies upgraded, including Transformers 5.27.1 and RF-DETR 1.14.2.
+
+### Removed
+- YOLO12-seg (all sizes) and YOLOv9 t, s and m segmentation. Their weights were never published, so training could not start.
+
+### Fixed
+- All three SAM modes (text, boxes and segment everything) failed on every image with current Transformers. Text mode now also saves each concept as its own class.
+- The SAM sign-in help names `hf auth login`, which replaced `huggingface-cli login`.
+- An RF-DETR checkpoint is identified by the model name stored in it, before its resolution.
+- The weight list no longer shows the trainer's `rng_state.pth` files.
+
 ## [7.0.2] - 2026-12-25
 
 ### Fixed

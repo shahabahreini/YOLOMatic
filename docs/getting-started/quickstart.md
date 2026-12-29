@@ -44,7 +44,7 @@ datasets/my_dataset/
   test/labels/
 ```
 
-COCO JSON datasets are used for Detectron2, SAM 3.1 fine-tuning, and benchmark
+COCO JSON datasets are used for Detectron2, SAM 3 fine-tuning, and benchmark
 validation sets.
 
 Related pages: [First training run](first-training-run.md), [Datasets](../guides/datasets.md), [Configuration](../reference/configuration.md).

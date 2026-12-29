@@ -31,7 +31,8 @@ opt-in:
 | `tensorrt` | TensorRT (CUDA 12) | `.engine` exports on NVIDIA GPUs |
 | `clearml` | ClearML | Experiment tracking |
 | `viz` | umap-learn | UMAP plots in benchmark reports (PCA is used otherwise) |
-| `sam` | transformers, accelerate | SAM 3.1 fine-tuning and segmentation |
+| `sam` | transformers, accelerate | SAM 3 fine-tuning and segmentation |
+| `eomt` | transformers, accelerate | EoMT (DINOv3) training and prediction. Added after 7.0.2 |
 | `all` | Everything above | |
 
 ```sh
@@ -58,7 +59,7 @@ cp .env.example .env
 
 Fill in what you use: `ROBOFLOW_API_KEY` / `ROBOFLOW_WORKSPACE` /
 `ROBOFLOW_PROJECT_IDS` for Roboflow, `ULTRALYTICS_API_KEY` for the Ultralytics
-Platform, `HF_TOKEN` for SAM 3.1. AI-recommendation keys entered in
+Platform, `HF_TOKEN` for SAM 3. AI-recommendation keys entered in
 **Settings > AI** are stored in your operating system's credential store
 (Keychain, Credential Locker or Secret Service); set `YOLOMATIC_KEYRING=0` to
 keep them in the settings file instead.

@@ -10,7 +10,8 @@ description: "How YOLOmatic compares with the Ultralytics CLI, Roboflow and host
 | Interactive terminal wizard | Yes | Limited | Web UI | Web UI |
 | Multiple YOLO generations | Yes | Yes | Export/deploy focused | Varies |
 | Native RF-DETR training | Yes | No | Deploy focused | Varies |
-| SAM 3.1 workflows | Yes | No | Limited | Varies |
+| SAM 3 workflows | Yes | No | Limited | Varies |
+| EoMT (DINOv3) training | Yes | No | No | Varies |
 | Detectron2 training | Yes | No | No | Varies |
 | Hardware-aware config generation | Yes | Manual | Abstracted | Abstracted |
 | Labelbox/Ultralytics NDJSON conversion | Yes | No | Import focused | Varies |

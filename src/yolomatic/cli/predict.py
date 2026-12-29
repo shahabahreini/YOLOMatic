@@ -74,7 +74,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--mode",
         choices=tuple(MODE_LABELS.keys()),
-        help="Prediction mode.",
+        help="Prediction mode. If omitted, it follows from --source (file or folder).",
     )
     parser.add_argument(
         "--weight",
@@ -687,7 +687,10 @@ def main() -> CommandResult:
     try:
         workers = validate_worker_count(args.workers)
         selected_weight = resolve_weight(root, args.weight, available_weights)
-        mode = args.mode or select_mode()
+        mode = args.mode
+        if mode is None and args.source:
+            mode = "folder" if (root / Path(args.source).expanduser()).is_dir() else "single"
+        mode = mode or select_mode()
         source_path = resolve_source(mode, args.source)
         render_prediction_summary(selected_weight, mode, source_path)
         console.print("\n[bold green]Running prediction...[/bold green]")

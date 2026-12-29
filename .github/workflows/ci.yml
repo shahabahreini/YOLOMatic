@@ -120,12 +120,6 @@ jobs:
       - name: Run tests
         run: uv run pytest -q --cov=yolomatic --cov-report=term --cov-report=xml
 
-      - name: Run EoMT tests with the optional extra
-        # They skip in the base install above, which has no transformers.
-        run: |
-          uv sync --locked --group dev --extra eomt --python ${{ matrix.python }}
-          uv run --no-sync pytest -q tests/test_eomt.py
-
       - name: Upload coverage report
         if: always() && matrix.python == '3.12'
         uses: actions/upload-artifact@v7

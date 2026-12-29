@@ -203,7 +203,7 @@ def _load_sam_model_and_processor(config: dict) -> tuple:
     if hf_token is None:
         raise MLDependencyError(
             "HuggingFace token not found.\n"
-            "Set the HF_TOKEN environment variable or run 'huggingface-cli login' "
+            "Set the HF_TOKEN environment variable or run 'hf auth login' "
             "to authenticate before fine-tuning SAM 3."
         )
 

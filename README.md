@@ -23,7 +23,7 @@
 
 # YOLOmatic
 
-A terminal app for the whole computer-vision training loop. Pick a model from a menu, point it at a dataset, and YOLOmatic writes a training config sized for your hardware, trains it, benchmarks the result and exports it for deployment. It supports **YOLO26, YOLOv12, YOLO11, YOLOv10, YOLOv9, YOLOv8, YOLOX, RF-DETR, SAM 3.1 and Detectron2**, and everything runs on your own machine.
+A terminal app for the whole computer-vision training loop. Pick a model from a menu, point it at a dataset, and YOLOmatic writes a training config sized for your hardware, trains it, benchmarks the result and exports it for deployment. It supports **YOLO26, YOLOv12, YOLO11, YOLOv10, YOLOv9, YOLOv8, YOLOX, RF-DETR, EoMT, SAM 3 and Detectron2**, and everything runs on your own machine.
 
 ### Start here
 
@@ -46,7 +46,7 @@ This installs the latest release from GitHub and puts `yolomatic` on your PATH. 
 
 | | |
 |---|---|
-| **Models** | YOLO26, YOLOv12, YOLO11, YOLOv10, YOLOv9, YOLOv8, YOLOX, RF-DETR, SAM 3.1, Detectron2 |
+| **Models** | YOLO26, YOLOv12, YOLO11, YOLOv10, YOLOv9, YOLOv8, YOLOX, RF-DETR, EoMT (DINOv3), SAM 3, Detectron2 |
 | **Tasks** | Detection, instance segmentation, semantic segmentation, pose, text-prompted segmentation |
 | **Data** | YOLO folders, COCO JSON, Labelbox NDJSON, Ultralytics Platform NDJSON |
 | **Hardware** | NVIDIA CUDA, Apple Silicon (MPS) or CPU, checked before training starts |
@@ -68,7 +68,7 @@ This installs the latest release from GitHub and puts `yolomatic` on your PATH. 
 
 <p align="center"><img src="https://raw.githubusercontent.com/shahabahreini/YOLOMatic/main/docs/assets/readme/models.png" alt="Detection: yolo26, yolov12, yolov11, yolov10, yolov9, yolov8, yolox, rfdetr, detectron2. Segmentation: yolo26-seg, yolo26-sem (semantic), yolov12-seg, yolov11-seg, yolov9-seg, yolov8-seg, rfdetr-seg, detectron2-seg, sam3.1 (text prompts). Pose: yolo26-pose, yolov11-pose, yolov8-pose, rfdetr-pose (preview). Data in: YOLO folders, COCO JSON, Labelbox NDJSON, Ultralytics NDJSON. Runs on NVIDIA CUDA, Apple Silicon MPS, CPU." width="100%"></p>
 
-Pretrained weights download on first use. The [models guide](https://shahabahreini.github.io/YOLOMatic/guides/models/) covers which family suits which job, and the [RF-DETR](https://shahabahreini.github.io/YOLOMatic/guides/rf-detr/) and [SAM 3.1](https://shahabahreini.github.io/YOLOMatic/guides/sam/) guides cover their specifics.
+Pretrained weights download on first use. The [models guide](https://shahabahreini.github.io/YOLOMatic/guides/models/) covers which family suits which job, and the [RF-DETR](https://shahabahreini.github.io/YOLOMatic/guides/rf-detr/), [EoMT](https://github.com/shahabahreini/YOLOMatic/blob/main/docs/guides/eomt.md) and [SAM 3](https://shahabahreini.github.io/YOLOMatic/guides/sam/) guides cover their specifics.
 
 ## Install
 
@@ -82,7 +82,8 @@ uv tool install --python 3.12 "yolomatic[export,sam] @ git+https://github.com/sh
 |---|---|
 | `export` | ONNX, OpenVINO, NCNN, TensorFlow / TFLite and CoreML export |
 | `tensorrt` | TensorRT engines (NVIDIA GPUs on Linux and Windows) |
-| `sam` | SAM 3.1 fine-tuning and segmentation |
+| `sam` | SAM 3 fine-tuning and segmentation |
+| `eomt` | EoMT (DINOv3) training and prediction. Added after 7.0.2 |
 | `clearml` | ClearML experiment tracking |
 | `viz` | UMAP embeddings in benchmark reports (PCA is used without it) |
 | `all` | Everything above |
@@ -113,7 +114,7 @@ yolomatic tensorboard --port 6006
 | `benchmark` | Benchmark and compare models on a dataset | Wizard |
 | `augment` | Offline Albumentations augmentation | Wizard |
 | `convert` | Convert NDJSON exports to YOLO / COCO | Wizard |
-| `sam` | SAM 3.1 segmentation | Wizard |
+| `sam` | SAM 3 segmentation | Wizard |
 
 Run `yolomatic <command> --help` for options. Exit codes: `0` success, `1` failure, `2` usage error or no terminal, `130` cancelled with Ctrl+C. Full reference: [CLI commands](https://shahabahreini.github.io/YOLOMatic/reference/cli-commands/).
 
@@ -131,7 +132,7 @@ Run `yolomatic <command> --help` for options. Exit codes: `0` success, `1` failu
 |---|---|---|---|---|
 | Interactive terminal wizard | Yes | Limited | Web UI | Web UI |
 | Native RF-DETR training | Yes | No | Deploy focused | Varies |
-| SAM 3.1 and Detectron2 | Yes | No | Limited | Varies |
+| EoMT, SAM 3 and Detectron2 | Yes | No | Limited | Varies |
 | Hardware-aware config generation | Yes | Manual | Abstracted | Abstracted |
 | NDJSON to YOLO / COCO conversion | Yes | No | Import focused | Varies |
 | Local benchmark HTML reports | Yes | Partial metrics | Hosted analytics | Varies |
@@ -145,7 +146,7 @@ More detail on the [comparison page](https://shahabahreini.github.io/YOLOMatic/c
 No. A CUDA GPU is recommended for training, but Apple Silicon (MPS) and CPU work too. If PyTorch cannot see a GPU that is present, YOLOmatic says so before training and offers a repair path or a CPU fallback.
 
 **Is it only for YOLO?**
-No. RF-DETR, SAM 3.1 and Detectron2 are trained natively, not through a YOLO wrapper.
+No. RF-DETR, EoMT, SAM 3 and Detectron2 are trained natively, not through a YOLO wrapper.
 
 **Does my data leave my machine?**
 Not unless you ask it to. Training, benchmarking and export run locally; Roboflow, ClearML and Ultralytics Platform are used only when you choose them.

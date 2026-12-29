@@ -29,7 +29,7 @@ core workflows are local and scriptable.
 ### Is YOLOmatic only a wrapper around Ultralytics?
 
 No. YOLOmatic uses Ultralytics for YOLO-family training, but it also includes
-native RF-DETR routing, SAM 3.1 inference and fine-tuning workflows, Detectron2
+native RF-DETR routing, SAM 3 inference and fine-tuning workflows, Detectron2
 training support, dataset conversion tools, augmentation, benchmarking, and
 cloud upload helpers.
 
@@ -108,15 +108,14 @@ cancellation.
 
 ### Which model families does YOLOmatic support?
 
-YOLO26, YOLOv12, YOLO11, YOLOv10, YOLOv9, YOLOv8, YOLOX, RF-DETR, SAM 3.1, SAM
-3, and Detectron2.
+YOLO26, YOLOv12, YOLO11, YOLOv10, YOLOv9, YOLOv8, YOLOX, RF-DETR, EoMT, SAM 3,
+and Detectron2.
 
 ### Which tasks are supported?
 
-Supported tasks include object detection, instance segmentation, image
-classification, pose estimation, oriented object detection, open-vocabulary
-segmentation, and mask fine-tuning where the selected model family supports the
-task.
+Object detection, instance segmentation, semantic segmentation, pose estimation and
+open-vocabulary segmentation, where the selected model family supports the task.
+Classification and oriented boxes (OBB) are not supported.
 
 ### Does YOLOmatic support YOLO26?
 
@@ -146,11 +145,16 @@ Yes. YOLOmatic discovers RF-DETR `.pth` checkpoints and writes fine-tuning
 configs that pass the checkpoint as RF-DETR pretraining or resume input as
 appropriate.
 
-### Does YOLOmatic support SAM 3.1?
+### Does YOLOmatic support EoMT and DINOv3?
 
-Yes. YOLOmatic supports SAM 3 and SAM 3.1 inference workflows, including auto,
-text-prompted, and box-prompted segmentation. It also supports SAM 3.1
-fine-tuning on COCO-format mask datasets.
+Yes. It fine-tunes EoMT with a DINOv3 ViT-L backbone for instance and semantic
+segmentation. See the [EoMT guide](guides/eomt.md).
+
+### Does YOLOmatic support SAM 3?
+
+Yes. It can segment everything, segment by text concept, or segment from boxes,
+and it can fine-tune SAM 3 on COCO-format mask datasets. SAM 3.1 is not offered,
+because its weights are published only for Meta's own code.
 
 ### Does YOLOmatic support Detectron2?
 
@@ -217,7 +221,7 @@ contains them. Polygon data can be preserved in segmentation-oriented outputs.
 
 ### Can YOLOmatic prepare COCO datasets?
 
-Yes. COCO JSON is used for Detectron2, SAM 3.1 fine-tuning, and benchmarking.
+Yes. COCO JSON is used for Detectron2, SAM 3 fine-tuning, and benchmarking.
 The NDJSON converter can emit COCO annotations when that output format is
 selected.
 
@@ -276,7 +280,7 @@ artifacts.
 ### How does YOLOmatic choose the trainer?
 
 The smart training router reads the saved config and dispatches to the correct
-trainer: Ultralytics YOLO, native RF-DETR, SAM 3.1, or Detectron2.
+trainer: Ultralytics YOLO, native RF-DETR, SAM 3, or Detectron2.
 
 ### Does YOLOmatic download pretrained weights automatically?
 
@@ -325,12 +329,12 @@ not have to paste full checkpoint paths manually.
 
 ### Can YOLOmatic run SAM segmentation from YOLO boxes?
 
-Yes. SAM 3.1 box-prompted mode can use YOLO detections as prompts for mask
+Yes. SAM 3 box-prompted mode can use YOLO detections as prompts for mask
 generation.
 
 ### Can YOLOmatic do text-prompted segmentation?
 
-Yes. SAM 3.1 text-prompted segmentation is available through the SAM inference
+Yes. SAM 3 text-prompted segmentation is available through the SAM inference
 workflow.
 
 ## Benchmarking And Reports
@@ -389,7 +393,7 @@ and training can continue without ClearML when it is not configured.
 
 ### Does YOLOmatic support HuggingFace?
 
-Yes. SAM 3.1 workflows use HuggingFace model access. Some SAM checkpoints may
+Yes. SAM 3 workflows use HuggingFace model access. Some SAM checkpoints may
 require HuggingFace authentication.
 
 ### Does YOLOmatic support Roboflow deployment for RF-DETR?

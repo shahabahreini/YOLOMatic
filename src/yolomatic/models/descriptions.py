@@ -58,7 +58,7 @@ MODEL_DESCRIPTIONS: dict[str, str] = {
             "  • Params: 315M\n\n"
             "[bold]Training[/bold]\n"
             "  Needs polygon or COCO mask labels. By default only the last 4 blocks "
-            "and the heads train, which used about 9 GB for one 640px image. "
+            "and the heads train, which peaked at about 11 GB on a Mac at 640px. "
             "1280px needs far more.\n\n"
             "[dim]Install the 'eomt' extra. Weights are published as MIT but derive "
             "from Meta's DINOv3, so the DINOv3 License applies too.[/dim]"

@@ -142,6 +142,7 @@ class DiscoveryTest(_InTempProject):
         from yolomatic.cli.run import infer_finetune_profile_model
 
         checkpoint = self._run("checkpoint-5")
+        (checkpoint / "rng_state.pth").touch()  # trainer state, not a model
         self.assertEqual(project.find_available_weights(self.root), [checkpoint])
         best = self._run("best") if not (checkpoint.parent / "best").exists() else checkpoint
         self.assertEqual(project.find_available_weights(self.root), [best])
@@ -172,15 +173,20 @@ class DataTest(_InTempProject):
         sample = et.Sample(path, (60, 100), [annotation])
         augment = {"scale_min": 0.5, "scale_max": 2.0, "flip_prob": 0.5}
         dataset = et.EoMTDataset([sample], "segmentation", 1, 128, augment)
-        for _ in range(20):
+        checked = 0
+        for _ in range(60):
             item = dataset[0]
-            if not len(item["class_labels"]):
-                continue
-            bright = item["pixel_values"][0] > 0
-            mask = item["mask_labels"][0] > 0
-            overlap = (bright & mask).sum() / (bright | mask).sum()
-            self.assertGreater(float(overlap), 0.85)
+            if not len(item["class_labels"]) or item["mask_labels"].sum() < 50:
+                continue  # cropped away, or only a sliver left
+            corners = []
+            for area in (item["pixel_values"][0] > 0, item["mask_labels"][0] > 0):
+                points = area.nonzero()
+                corners.append(torch.cat([points.min(0).values, points.max(0).values]))
+            # Resizing blurs the image edge but not the mask edge, so allow two pixels.
+            self.assertLessEqual(int((corners[0] - corners[1]).abs().max()), 2)
+            checked += 1
             self.assertEqual(item["pixel_values"].shape, torch.Size([3, 128, 128]))
+        self.assertGreater(checked, 10)
 
     def test_category_ids_become_contiguous_and_rle_is_read(self) -> None:
         from pycocotools import mask as mask_utils
@@ -378,6 +384,9 @@ class ModelTest(_InTempProject):
                 output = results[0].output_dir
                 assert output is not None
                 self.assertEqual(len(list(output.glob("*.jpg"))), 3)
+                arguments = ["--weight", str(best), "--source", str(dataset / "valid" / "images")]
+                with mock.patch("sys.argv", ["yolomatic-predict", *arguments]):  # no --mode, no prompt
+                    self.assertEqual(predict.main().exit_code, 0)
                 self.assertTrue((output / f"0{extra}").exists())
 
                 config["model"]["base_model"] = str(best)

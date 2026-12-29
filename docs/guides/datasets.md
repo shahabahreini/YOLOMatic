@@ -84,7 +84,7 @@ Flat datasets are recognized for summary and conversion workflows.
 
 ## COCO Layout
 
-Use COCO JSON for Detectron2 training, SAM 3.1 fine-tuning, and benchmark validation:
+Use COCO JSON for Detectron2 or EoMT training, SAM 3 fine-tuning, and benchmark validation:
 
 ```text
 datasets/my_dataset/

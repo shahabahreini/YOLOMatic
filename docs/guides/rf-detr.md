@@ -13,28 +13,31 @@ YOLOmatic routes RF-DETR configs to the native RF-DETR trainer instead of the Ul
 
 ### Detection Variants
 
-| Model | Class | mAP 50-95 | Latency T4 (ms) | Params (M) | Resolution | License |
+| Model | Class | mAP 50-95 | Latency T4 TensorRT (ms) | Params (M) | Resolution | License |
 |---|---|---:|---:|---:|---:|---|
+| RF-DETR-Atto | `RFDETRAtto` | 30.5 | 1.0 | 7.4 | 380 | PML-1.0 |
+| RF-DETR-Femto | `RFDETRFemto` | 37.8 | 1.4 | 7.9 | 384 | PML-1.0 |
+| RF-DETR-Pico | `RFDETRPico` | 41.6 | 1.7 | 8.4 | 560 | PML-1.0 |
 | RF-DETR-Nano | `RFDETRNano` | 48.4 | 2.3 | 30.5 | 384 | Apache-2.0 |
 | RF-DETR-Small | `RFDETRSmall` | 53.0 | 3.5 | 32.1 | 512 | Apache-2.0 |
 | RF-DETR-Medium | `RFDETRMedium` | 54.7 | 4.4 | 33.7 | 576 | Apache-2.0 |
 | RF-DETR-Large | `RFDETRLarge` | 56.5 | 6.8 | 33.9 | 704 | Apache-2.0 |
-| RF-DETR-XLarge | `RFDETRXLarge` | 58.6 | 11.5 | 126.4 | 700 | **PML-1.0** |
-| RF-DETR-2XLarge | `RFDETR2XLarge` | 60.1 | 17.2 | 126.9 | 880 | **PML-1.0** |
+| RF-DETR-XLarge | `RFDETRXLarge` | 58.6 | 11.5 | 126.4 | 700 | PML-1.0 |
+| RF-DETR-2XLarge | `RFDETR2XLarge` | 60.1 | 17.2 | 126.9 | 880 | PML-1.0 |
 
 !!! warning "Plus models require additional dependency"
-    RF-DETR XLarge and 2XLarge (the "Plus" variants) require `rfdetr[plus]` and use Roboflow's PML-1.0 model license. Check the license terms before using these variants in commercial products.
+    RF-DETR Atto, Femto, Pico, XLarge and 2XLarge (the "Plus" variants) require `rfdetr[plus]` and use Roboflow's PML-1.0 model license. Check the license terms before using these variants in commercial products.
 
 ### Segmentation Variants
 
-| Model | Class | Default Resolution | License |
-|---|---|---:|---|
-| RF-DETR-Seg-Nano | `RFDETRSegNano` | 312 | Apache-2.0 |
-| RF-DETR-Seg-Small | `RFDETRSegSmall` | 384 | Apache-2.0 |
-| RF-DETR-Seg-Medium | `RFDETRSegMedium` | 432 | Apache-2.0 |
-| RF-DETR-Seg-Large | `RFDETRSegLarge` | 504 | Apache-2.0 |
-| RF-DETR-Seg-XLarge | `RFDETRSegXLarge` | 624 | Apache-2.0 |
-| RF-DETR-Seg-2XLarge | `RFDETRSeg2XLarge` | 768 | Apache-2.0 |
+| Model | Class | mAP mask 50-95 | Latency T4 TensorRT (ms) | Params (M) | Resolution | License |
+|---|---|---:|---:|---:|---:|---|
+| RF-DETR-Seg-Nano | `RFDETRSegNano` | 40.3 | 3.4 | 33.6 | 312 | Apache-2.0 |
+| RF-DETR-Seg-Small | `RFDETRSegSmall` | 43.1 | 4.4 | 33.7 | 384 | Apache-2.0 |
+| RF-DETR-Seg-Medium | `RFDETRSegMedium` | 45.3 | 5.9 | 35.7 | 432 | Apache-2.0 |
+| RF-DETR-Seg-Large | `RFDETRSegLarge` | 47.1 | 8.8 | 36.2 | 504 | Apache-2.0 |
+| RF-DETR-Seg-XLarge | `RFDETRSegXLarge` | 48.8 | 13.5 | 38.1 | 624 | Apache-2.0 |
+| RF-DETR-Seg-2XLarge | `RFDETRSeg2XLarge` | 49.9 | 21.8 | 38.6 | 768 | Apache-2.0 |
 
 ### Keypoint / Pose Variant (preview)
 

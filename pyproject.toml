@@ -32,7 +32,7 @@ dependencies = [
   "platformdirs>=4.2",
   "keyring>=25",
 ]
-description = "Terminal app for training computer-vision models: configure, train, benchmark and export YOLO26, YOLOv12, YOLO11, YOLOv10, YOLOv9, YOLOv8, YOLOX, RF-DETR, SAM 3.1 and Detectron2 for object detection, segmentation and pose estimation."
+description = "Terminal app for training computer-vision models: configure, train, benchmark and export YOLO26, YOLOv12, YOLO11, YOLOv10, YOLOv9, YOLOv8, YOLOX, RF-DETR, EoMT, SAM 3 and Detectron2 for object detection, segmentation and pose estimation."
 keywords = [
   "yolo",
   "yolo26",
@@ -44,7 +44,9 @@ keywords = [
   "yolox",
   "rf-detr",
   "rfdetr",
-  "sam-3.1",
+  "sam-3",
+  "eomt",
+  "dinov3",
   "segment-anything",
   "detectron2",
   "object-detection",
@@ -132,7 +134,7 @@ clearml = [
 viz = [
   "umap-learn>=0.5",
 ]
-# SAM 3.1 fine-tuning and segmentation.
+# SAM 3 fine-tuning and segmentation.
 sam = [
   "transformers>=5.8,<6",
   "accelerate>=0.26",

@@ -88,7 +88,7 @@ def _ensure_hf_auth() -> str | None:
         "  [bold]2.[/bold]  Accept Meta's terms at    huggingface.co/facebook/sam3\n"
         "  [bold]3.[/bold]  Create an access token at huggingface.co/settings/tokens\n\n"
         "Then either set  [bold cyan]HF_TOKEN=hf_xxxx[/bold cyan]  in your shell "
-        "environment, or run  [bold cyan]huggingface-cli login[/bold cyan], "
+        "environment, or run  [bold cyan]hf auth login[/bold cyan], "
         "or enter the token below.",
         border_style="yellow",
         padding=(1, 2),

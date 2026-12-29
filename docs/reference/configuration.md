@@ -10,7 +10,7 @@ YOLOmatic writes YAML configs under `configs/`. The generated file captures:
 - Model family, variant, and task
 - Dataset path and annotation format
 - Image size, batch size, epochs, workers, and device
-- Trainer-specific options for Ultralytics, RF-DETR, SAM 3.1, or Detectron2
+- Trainer-specific options for Ultralytics, RF-DETR, EoMT, SAM 3, or Detectron2
 - Optional ClearML, TensorBoard, Roboflow, export, and resume settings
 
 ---
@@ -86,7 +86,8 @@ Fine-tuning configs bind a discovered checkpoint to a new dataset and generate a
 |---|---|
 | Ultralytics YOLO | `.pt` |
 | RF-DETR | `.pth` |
-| SAM 3.1 | HuggingFace model ID or local artifact |
+| SAM 3 | HuggingFace model ID or local artifact |
+| EoMT | HuggingFace model ID or a run's `best` folder |
 | Detectron2 | `.pth` |
 
 Fine-tuning passes the checkpoint as `pretrain_weights` (RF-DETR) or as the `model` field (YOLO). Resume workflows pass the checkpoint as `resume` so the optimizer state is restored.

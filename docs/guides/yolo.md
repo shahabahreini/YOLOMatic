@@ -8,7 +8,7 @@ description: "Practical YOLOmatic workflow guide for model selection, training c
 > Practical workflow guide — model selection, deployment scenarios, training configuration, export options, and operational reference.
 
 **YOLOmatic Version:** 7.0.2
-**Last Updated:** November 15, 2026
+**Last Updated:** December 29, 2026
 **Status:** Fully Supported and Integrated
 
 ---
@@ -23,7 +23,7 @@ description: "Practical YOLOmatic workflow guide for model selection, training c
 6. [Performance Benchmarks](#performance-benchmarks)
 7. [Deployment Scenarios](#deployment-scenarios)
 8. [Export Options](#export-options)
-9. [SAM 3.1 Workflows](#sam-31-workflows)
+9. [SAM 3 Workflows](#sam-3-workflows)
 10. [Offline Augmentation](#offline-augmentation)
 11. [NDJSON Conversion](#ndjson-conversion)
 12. [Troubleshooting](#troubleshooting)
@@ -79,7 +79,7 @@ Use your Roboflow **workspace slug** for `ROBOFLOW_WORKSPACE`, not a project nam
 | `uv run yolomatic` | Launch the main interactive TUI |
 | `uv run yolomatic-train` | Train from a saved config (YOLO, RF-DETR, SAM, or Detectron2) |
 | `uv run yolomatic-predict` | Run YOLO/RF-DETR prediction workflows |
-| `uv run yolomatic-sam` | Run SAM 3.1 segmentation inference |
+| `uv run yolomatic-sam` | Run SAM 3 segmentation inference |
 | `uv run yolomatic-convert` | Convert Labelbox NDJSON to YOLO/COCO |
 | `uv run yolomatic-benchmark` | Benchmark trained checkpoints with interactive HTML report |
 | `uv run yolomatic-upload` | Upload or deploy trained checkpoints to Roboflow |
@@ -122,7 +122,7 @@ uv run yolomatic-tensorboard
 # Benchmark trained models
 uv run yolomatic-benchmark
 
-# Run SAM 3.1 segmentation
+# Run SAM 3 segmentation
 uv run yolomatic-sam
 
 # Convert Labelbox NDJSON to YOLO/COCO
@@ -134,7 +134,7 @@ uv run yolomatic-convert
 - If multiple YAML configs exist in `configs/`, `yolomatic-train` opens a TUI selector.
 - If ClearML is not configured, training prompts whether to continue without ClearML or cancel.
 - If CUDA is requested but PyTorch cannot use it, training prompts whether to repair the environment, continue on CPU, or cancel.
-- The smart training router automatically dispatches configs to the correct trainer (YOLO, RF-DETR, SAM 3.1, or Detectron2).
+- The smart training router automatically dispatches configs to the correct trainer (YOLO, RF-DETR, EoMT, SAM 3, or Detectron2).
 
 ### Upload Tips
 
@@ -157,13 +157,16 @@ roboflow:
 
 ## Model Selection Guide
 
+CPU and GPU times are Ultralytics' own, for one image on 8 AMD EPYC 9655 cores and an NVIDIA RTX PRO 6000.
+RF-DETR times are from an NVIDIA T4, so do not compare the two. See [Models](models.md) for sources.
+
 ### YOLO26 — Latest Edge Optimizer
 
 **Best For:** Edge devices, CPU inference, real-time mobile apps
 
 **Advantages:**
 
-- 43% faster CPU inference
+- Fastest YOLO on CPU (5.5 ms for nano, against 8.7 ms for YOLO11n)
 - Higher accuracy on small objects
 - Smaller model sizes
 - NMS-free end-to-end inference
@@ -171,13 +174,13 @@ roboflow:
 
 **Performance:**
 
-| Size | mAP | Params | Speed (GPU T4) |
-|---|---|---|---|
-| Nano | 40.9 | 2.4M | 1.7ms |
-| Small | 48.6 | 9.5M | 2.5ms |
-| Medium | 53.1 | 20.4M | 4.7ms |
-| Large | 55.0 | 24.8M | 6.2ms |
-| XLarge | 57.5 | 55.7M | 11.8ms |
+| Size | mAP | Params | CPU | GPU |
+|---|---|---|---|---|
+| Nano | 40.9 | 2.4M | 5.49 ms | 0.447 ms |
+| Small | 48.6 | 9.5M | 15.83 ms | 0.592 ms |
+| Medium | 53.1 | 20.4M | 47.82 ms | 0.924 ms |
+| Large | 55.0 | 24.8M | 59.54 ms | 1.251 ms |
+| XLarge | 57.5 | 55.7M | 125.82 ms | 1.859 ms |
 
 **When to Choose:**
 
@@ -197,17 +200,16 @@ roboflow:
 - Area Attention Mechanism
 - R-ELAN architecture
 - FlashAttention support (optional)
-- Highest YOLO accuracy potential
 
 **Performance:**
 
-| Size | mAP | Params | Speed (GPU T4) |
-|---|---|---|---|
-| Nano | 40.6 | 2.6M | 1.64ms |
-| Small | 48.0 | 9.3M | 2.61ms |
-| Medium | 52.5 | 20.2M | 4.86ms |
-| Large | 53.7 | 26.4M | 6.77ms |
-| XLarge | 55.2 | 59.1M | 11.79ms |
+| Size | mAP | Params | CPU | GPU |
+|---|---|---|---|---|
+| Nano | 40.6 | 2.6M | 10.8 ms | 0.809 ms |
+| Small | 48.0 | 9.3M | 21.01 ms | 1.172 ms |
+| Medium | 52.5 | 20.2M | 57.08 ms | 1.57 ms |
+| Large | 53.7 | 26.4M | 79.33 ms | 2.655 ms |
+| XLarge | 55.2 | 59.1M | 156.88 ms | 3.378 ms |
 
 **Warnings:**
 
@@ -232,13 +234,13 @@ roboflow:
 
 **Performance:**
 
-| Size | mAP | Params | Speed (CPU) | Speed (GPU T4) |
+| Size | mAP | Params | CPU | GPU |
 |---|---|---|---|---|
-| Nano | 39.5 | 2.6M | 56ms | 1.5ms |
-| Small | 47.0 | 9.4M | 90ms | 2.5ms |
-| Medium | 51.5 | 20.1M | 183ms | 4.7ms |
-| Large | 53.4 | 25.3M | 239ms | 6.2ms |
-| XLarge | 54.7 | 56.9M | 463ms | 11.3ms |
+| Nano | 39.5 | 2.6M | 8.66 ms | 0.399 ms |
+| Small | 47.0 | 9.4M | 19.01 ms | 0.523 ms |
+| Medium | 51.5 | 20.1M | 48.47 ms | 0.898 ms |
+| Large | 53.4 | 25.3M | 60.03 ms | 1.269 ms |
+| XLarge | 54.7 | 56.9M | 127.95 ms | 1.854 ms |
 
 ---
 
@@ -257,14 +259,19 @@ roboflow:
 
 | Size | mAP | Params | Latency (T4) |
 |---|---|---|---|
+| Atto | 30.5 | 7.4M | 1.0ms |
+| Femto | 37.8 | 7.9M | 1.4ms |
+| Pico | 41.6 | 8.4M | 1.7ms |
 | Nano | 48.4 | 30.5M | 2.3ms |
 | Small | 53.0 | 32.1M | 3.5ms |
+| Medium | 54.7 | 33.7M | 4.4ms |
 | Large | 56.5 | 33.9M | 6.8ms |
+| XLarge | 58.6 | 126.4M | 11.5ms |
 | 2XLarge | 60.1 | 126.9M | 17.2ms |
 
 ---
 
-### SAM 3.1 — Open-Vocabulary Segmentation
+### SAM 3 — Open-Vocabulary Segmentation
 
 **Best For:** Annotation, pseudo-label generation, concept-based segmentation
 
@@ -281,19 +288,20 @@ roboflow:
 
 ### Computer Vision Tasks
 
-| Task | YOLO26 | YOLO12 | YOLO11 | RF-DETR | SAM 3.1 | Detectron2 |
-|---|---|---|---|---|---|---|
-| Detection | Yes | Yes | Yes | Yes | — | Yes |
-| Segmentation | Yes | Yes | Yes | Yes | Yes | Yes |
-| Classification | Yes | Yes | Yes | — | — | — |
-| Pose Estimation | Yes | Yes | Yes | — | — | — |
-| OBB | Yes | Yes | Yes | — | — | — |
-| Open-Vocab Seg | — | — | — | — | Yes | — |
+| Task | YOLO26 | YOLO12 | YOLO11 | RF-DETR | EoMT | SAM 3 | Detectron2 |
+|---|---|---|---|---|---|---|---|
+| Detection | Yes | Yes | Yes | Yes | — | — | Yes |
+| Segmentation | Yes | No weights | Yes | Yes | Yes | Yes | Yes |
+| Semantic Segmentation | Yes | — | — | — | Yes | — | — |
+| Classification | Yes | No weights | Yes | — | — | — | — |
+| Pose Estimation | Yes | No weights | Yes | Preview | — | — | — |
+| OBB | Yes | No weights | Yes | — | — | — | — |
+| Open-Vocab Seg | — | — | — | — | — | Yes | — |
 
 !!! note "What YOLOmatic configures"
     This table lists what each architecture supports upstream. YOLOmatic's model
     menu offers **detection, instance segmentation, semantic segmentation
-    (`yolo26-sem`), pose estimation and SAM 3.1 text-prompted segmentation**.
+    (`yolo26-sem`, `eomt-sem`), pose estimation and SAM 3 text-prompted segmentation**.
     Classification and OBB checkpoints are not configured or trained by YOLOmatic.
 
 ### Architecture Comparison
@@ -408,14 +416,18 @@ grad_accum_steps: 4
 - YOLO12n: 40.6 mAP
 - YOLO11n: 39.5 mAP
 
-### Speed (T4 TensorRT)
+### Speed
 
-**Fastest:**
+**Fastest YOLO on GPU** (NVIDIA RTX PRO 6000):
 
-1. YOLO11n: 1.5ms
-2. YOLO12n: 1.64ms
-3. YOLO26n: 1.7ms
-4. RF-DETR-Nano: 2.3ms
+1. YOLOv8n: 0.33 ms
+2. YOLO11n: 0.40 ms
+3. YOLOv10n: 0.43 ms
+4. YOLO26n: 0.45 ms
+
+YOLO26 and YOLOv10 need no NMS step afterwards. That step is not included in the other times.
+
+**Fastest RF-DETR** (NVIDIA T4): Atto at 1.0 ms, then Femto at 1.4 ms.
 
 ### Parameter Efficiency
 
@@ -484,7 +496,7 @@ model = YOLO("yolo12m.pt")
 
 ### Scenario 6: Annotation Pipeline
 
-**Recommended:** SAM 3.1
+**Recommended:** SAM 3
 
 ```bash
 uv run yolomatic-sam
@@ -519,7 +531,7 @@ model.export(format="openvino")
 
 ---
 
-## SAM 3.1 Workflows
+## SAM 3 Workflows
 
 ### Inference Modes
 
@@ -535,12 +547,11 @@ uv run yolomatic-sam
 
 ### Fine-Tuning
 
-Configure SAM 3.1 fine-tuning through the TUI:
+Configure SAM 3 fine-tuning through the TUI:
 
-1. Select **Configure Model** → **SAM 3.1**
-2. Choose base model (SAM 3.1 or SAM 3)
-3. Select COCO-format dataset
-4. Configure fine-tuning strategy (decoder-only recommended)
+1. Select **Configure Model** → **SAM 3**
+2. Select COCO-format dataset
+3. Configure fine-tuning strategy (decoder-only recommended)
 
 The trainer freezes the ViT image encoder and trains only the mask decoder and prompt encoder using the HuggingFace Trainer API.
 
@@ -618,13 +629,13 @@ YOLO-NAS is deprecated because SuperGradients conflicts with RF-DETR's modern tr
 | "Inference slow" | Use TensorRT export for GPU, reduce image size |
 | "Training convergence" | Adjust learning rate, verify dataset format, check class balance |
 
-### SAM 3.1 Issues
+### SAM 3 Issues
 
 | Issue | Solution |
 |---|---|
-| "HF token required" | Set `HF_TOKEN` env var or run `huggingface-cli login` |
-| "Model download fails" | Accept Meta's terms at [huggingface.co/facebook/sam3.1](https://huggingface.co/facebook/sam3.1) |
-| "Out of memory" | SAM 3.1 requires ~4GB VRAM; use CPU fallback if needed |
+| "HF token required" | Set `HF_TOKEN` env var or run `hf auth login` |
+| "Model download fails" | Accept Meta's terms at [huggingface.co/facebook/sam3](https://huggingface.co/facebook/sam3) |
+| "Out of memory" | SAM 3 requires ~4GB VRAM; use CPU fallback if needed |
 
 ### Windows TensorBoard Issues
 
@@ -642,12 +653,13 @@ If `uv run` fails with an access-denied error on a locked `torch` file:
 |---|---|---|
 | Mobile App | YOLO26n/s | Fastest, smallest |
 | Edge Device | YOLO26m | Balanced speed/accuracy |
-| IoT/Robotics | YOLO26 (any) | CPU optimized, 43% faster |
+| IoT/Robotics | YOLO26 (any) | Fastest on CPU |
 | Production Web | YOLO11l | Stable, proven, accurate |
 | Enterprise | YOLO11x | Best YOLO accuracy, robust |
 | Maximum Accuracy | RF-DETR-2XLarge | Highest mAP (60.1) |
 | Research | YOLO12 | Cutting-edge attention architecture |
-| Annotation | SAM 3.1 | Open-vocabulary segmentation |
+| Annotation | SAM 3 | Open-vocabulary segmentation |
+| Best Mask Quality | EoMT-L | 49.9 mask mAP at 1280px |
 | Legacy Compat | YOLOv8/v9 | Proven, well-documented |
 | Benchmarking | YOLO26 vs YOLO11 | Compare edge vs traditional |
 
@@ -662,7 +674,7 @@ If `uv run` fails with an access-denied error on a locked `torch` file:
 - [YOLO11 Official Docs](https://docs.ultralytics.com/models/yolo11/)
 - [YOLOv8 Official Docs](https://docs.ultralytics.com/models/yolov8/)
 - [RF-DETR GitHub](https://github.com/roboflow/rf-detr)
-- [SAM 3.1 HuggingFace](https://huggingface.co/facebook/sam3.1)
+- [SAM 3 HuggingFace](https://huggingface.co/facebook/sam3)
 - [Ultralytics Hub](https://hub.ultralytics.com/)
 
 ### Community

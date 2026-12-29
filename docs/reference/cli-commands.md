@@ -11,8 +11,8 @@ description: "Every YOLOmatic command and flag: train, predict, export, prepare,
 |---|---|
 | `yolomatic` | Main interactive TUI |
 | `yolomatic-train` | Train from a saved YAML config |
-| `yolomatic-predict` | Run YOLO/RF-DETR prediction workflows |
-| `yolomatic-sam` | Run SAM 3.1 segmentation inference |
+| `yolomatic-predict` | Run prediction with a trained YOLO, RF-DETR, Detectron2 or EoMT model |
+| `yolomatic-sam` | Run SAM 3 segmentation inference |
 | `yolomatic-convert` | Convert Labelbox or Ultralytics NDJSON to YOLO/COCO, including pose |
 | `yolomatic-prepare` | Prepare and split datasets |
 | `yolomatic-benchmark` | Benchmark checkpoints with an HTML report |
@@ -133,7 +133,7 @@ The smart training router reads the config's `family` field and dispatches to th
 
 ## `yolomatic-predict`
 
-Run prediction on a single image or a folder of images using a trained YOLO or RF-DETR checkpoint.
+Run prediction on a single image or a folder of images using a trained YOLO, RF-DETR, Detectron2 or EoMT model.
 
 ```sh
 uv run yolomatic-predict [--mode MODE] [--weight PATH] [--source PATH] [--conf FLOAT] [--workers INT]
@@ -141,8 +141,8 @@ uv run yolomatic-predict [--mode MODE] [--weight PATH] [--source PATH] [--conf F
 
 | Flag | Default | Description |
 |---|---|---|
-| `--mode` | interactive | Prediction mode: `single` for one image, `folder` for batch directory |
-| `--weight` | interactive | Path to a `.pt` weight file; omit to use the interactive selector |
+| `--mode` | from `--source` | `single` for one image, `folder` for a folder of images |
+| `--weight` | interactive | Path to a `.pt` or `.pth` file, or a trained EoMT folder; omit to use the interactive selector |
 | `--source` | interactive | Image file or folder path; omit to be prompted |
 | `--input-dir` | — | Alias for `--source` in folder mode |
 | `--conf` | `0.25` | Confidence threshold for predictions |
@@ -160,21 +160,24 @@ uv run yolomatic-predict --mode single --weight runs/detect/train/weights/best.p
 # Batch folder with multiprocessing
 uv run yolomatic-predict --mode folder --weight runs/detect/train/weights/best.pt --source datasets/test/images --workers 4
 
-# Lower confidence threshold
+# Higher confidence threshold
 uv run yolomatic-predict --mode single --weight best.pt --source image.jpg --conf 0.5
+
+# EoMT model (a folder)
+uv run yolomatic-predict --weight runs/eomt/<date>/best --source datasets/test/images
 ```
 
 ---
 
 ## `yolomatic-sam`
 
-Run SAM 3.1 segmentation inference. Supports auto, text-prompted, and box-prompted modes.
+Run SAM 3 segmentation inference. Supports auto, text-prompted, and box-prompted modes.
 
 ```sh
 uv run yolomatic-sam
 ```
 
-This command is wizard-only — all options are presented interactively. See [SAM 3.1 guide](../guides/sam.md) for authentication and mode details.
+This command is wizard-only — all options are presented interactively. See [SAM 3 guide](../guides/sam.md) for authentication and mode details.
 
 ---
 

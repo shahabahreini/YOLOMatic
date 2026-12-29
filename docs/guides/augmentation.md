@@ -162,7 +162,7 @@ After augmentation, choose one of the following output formats:
 | **YOLO Segmentation** | `train/images`, `train/labels` with `.txt` polygon annotations |
 | **COCO JSON** | `train/images`, `_annotations.coco.json` with full COCO structure |
 
-COCO output is required when the augmented dataset will be used for Detectron2 training, SAM 3.1 fine-tuning, or the YOLOmatic benchmark engine.
+COCO output is required when the augmented dataset will be used for Detectron2 training, SAM 3 fine-tuning, or the YOLOmatic benchmark engine.
 
 ---
 

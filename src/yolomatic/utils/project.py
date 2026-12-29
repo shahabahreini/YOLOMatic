@@ -78,7 +78,9 @@ def find_available_weights(project_root: Path) -> list[Path]:
         for weight_path in runs_dir.glob("**/weights/*.pt"):
             discovered[weight_path.resolve()] = weight_path
         for weight_path in runs_dir.glob("**/*.pth"):
-            discovered[weight_path.resolve()] = weight_path
+            # Hugging Face Trainer (SAM, EoMT) saves its random state beside the model.
+            if not weight_path.name.startswith("rng_state"):
+                discovered[weight_path.resolve()] = weight_path
 
     # SAM fine-tuned checkpoints (HuggingFace Trainer output dirs)
     sam_runs_dir = project_root / "runs" / "sam3.1"

@@ -13,7 +13,7 @@ abstract: >-
   YOLOmatic is a Python terminal application for the computer-vision training
   loop. An interactive wizard configures, trains, fine-tunes, benchmarks and
   exports YOLO26, YOLOv12, YOLO11, YOLOv10, YOLOv9, YOLOv8, YOLOX, RF-DETR,
-  SAM 3.1 and Detectron2 models for object detection, instance and semantic
+  EoMT, SAM 3 and Detectron2 models for object detection, instance and semantic
   segmentation and pose estimation, with hardware-aware configuration for
   CUDA, Apple Silicon (MPS) and CPU.
 version: 7.0.2
