@@ -1,4 +1,4 @@
-"""SAM 3.1 fine-tuning trainer using HuggingFace Trainer API."""
+"""SAM 3 fine-tuning trainer using HuggingFace Trainer API."""
 from __future__ import annotations
 
 import json
@@ -11,6 +11,7 @@ import torch
 from rich.panel import Panel
 
 from yolomatic.cli.result import CommandResult
+from yolomatic.models.sam import check_sam_model_id
 from yolomatic.ui.theme import CONSOLE
 from yolomatic.utils.logging_setup import log_exception
 from yolomatic.utils.ml_dependencies import (
@@ -202,11 +203,12 @@ def _load_sam_model_and_processor(config: dict) -> tuple:
     if hf_token is None:
         raise MLDependencyError(
             "HuggingFace token not found.\n"
-            "Set the HF_TOKEN environment variable or run 'huggingface-cli login' "
-            "to authenticate before fine-tuning SAM 3.1."
+            "Set the HF_TOKEN environment variable or run 'hf auth login' "
+            "to authenticate before fine-tuning SAM 3."
         )
 
     model_id = config["model"]["base_model"]
+    check_sam_model_id(model_id)
     console.print(f"[dim]  Loading processor from {model_id}...[/dim]")
     processor = transformers.Sam3TrackerProcessor.from_pretrained(model_id, token=hf_token)
     console.print(f"[dim]  Loading model from {model_id}...[/dim]")
@@ -376,7 +378,7 @@ def _make_hf_trainer_class():
 
 
 class SAMFinetuneTrainer:
-    """Fine-tunes SAM 3.1 mask decoder + prompt encoder using HuggingFace Trainer."""
+    """Fine-tunes SAM 3 mask decoder + prompt encoder using HuggingFace Trainer."""
 
     def __init__(self, config: dict):
         self.config = config
@@ -453,7 +455,7 @@ class SAMFinetuneTrainer:
             data_collator=_collate_fn,
         )
 
-        console.print("\n[bold cyan]Starting SAM 3.1 fine-tuning...[/bold cyan]")
+        console.print("\n[bold cyan]Starting SAM 3 fine-tuning...[/bold cyan]")
         trainer.train()
         trainer.save_model(output_dir)
         processor.save_pretrained(output_dir)
@@ -476,7 +478,7 @@ def main(config_file: str | Path) -> CommandResult:
 
     console.print(
         Panel(
-            f"[bold]SAM 3.1 Fine-tuning[/bold]\n\n"
+            f"[bold]SAM 3 Fine-tuning[/bold]\n\n"
             f"Base model: [cyan]{config['model']['base_model']}[/cyan]\n"
             f"Dataset:    [cyan]{config['dataset']['base_dir']}[/cyan]\n"
             f"Epochs:     [cyan]{config['training']['epochs']}[/cyan]\n"

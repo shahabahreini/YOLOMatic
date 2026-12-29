@@ -249,7 +249,7 @@ def import_rfdetr_model_class(class_name: str) -> Any:
         return getattr(rfdetr_module, class_name)
     except AttributeError as error:
         extra_hint = ""
-        if class_name in {"RFDETRXLarge", "RFDETR2XLarge"}:
+        if class_name in {"RFDETRAtto", "RFDETRFemto", "RFDETRPico", "RFDETRXLarge", "RFDETR2XLarge"}:
             extra_hint = " Plus detection models require the `rfdetr[plus]` extra."
         elif class_name == "RFDETRKeypointPreview":
             extra_hint = (
@@ -288,13 +288,30 @@ def import_sam_transformers() -> Any:
         if not hasattr(mod, "Sam3TrackerModel"):
             raise MLDependencyError(
                 "The installed transformers version does not include Sam3TrackerModel. "
-                "SAM 3.1 requires transformers>=5.8. Run: uv sync"
+                "SAM 3 requires transformers>=5.8. Run: uv sync"
             )
         return mod
     except MLDependencyError as error:
         raise MLDependencyError(
-            f"{error}\nSAM 3.1 requires transformers>=5.8 and accelerate>=0.26. "
+            f"{error}\nSAM 3 requires transformers>=5.8 and accelerate>=0.26. "
             + extra_install_hint("sam")
+        ) from error
+
+
+def import_eomt_transformers() -> Any:
+    """Import transformers, validating that the EoMT-DINOv3 model class is present."""
+    try:
+        import_module_or_raise("accelerate")
+        mod = import_module_or_raise("transformers")
+        if not hasattr(mod, "EomtDinov3ForUniversalSegmentation"):
+            raise MLDependencyError(
+                "The installed transformers version does not include EomtDinov3ForUniversalSegmentation."
+            )
+        return mod
+    except MLDependencyError as error:
+        raise MLDependencyError(
+            f"{error}\nEoMT requires transformers>=5.8 and accelerate>=0.26. "
+            + extra_install_hint("eomt")
         ) from error
 
 
@@ -335,7 +352,7 @@ def check_hf_auth() -> str | None:
     """Return the active HuggingFace token, or None if not authenticated.
 
     Checks in order: HF_TOKEN env var, HUGGING_FACE_HUB_TOKEN env var,
-    huggingface-cli cached token at ~/.huggingface/token.
+    hf cached token at ~/.cache/huggingface/token.
     """
     import os
     token = os.environ.get("HF_TOKEN") or os.environ.get("HUGGING_FACE_HUB_TOKEN")

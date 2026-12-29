@@ -238,7 +238,8 @@ def is_uploadable_weight(weight_path: Path) -> bool:
         return False
     if weight_path.name.startswith("roboflow_"):
         return False
-    return True
+    # SAM and EoMT models are folders, which Roboflow does not accept.
+    return not weight_path.is_dir()
 
 
 def is_rfdetr_upload(candidate: UploadCandidate, model_type: str) -> bool:

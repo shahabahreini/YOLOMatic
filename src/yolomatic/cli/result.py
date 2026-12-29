@@ -94,10 +94,15 @@ def exit_code_for(value: Any) -> int:
 
 def run_standalone(func: Callable[..., Any], *args: Any, **kwargs: Any) -> NoReturn:
     """Run a subcommand as a console script and exit with its status code."""
+    from yolomatic.utils.tui import NonInteractiveTerminalError
+
     try:
         value = func(*args, **kwargs)
     except KeyboardInterrupt:
         sys.exit(EXIT_CANCELLED)
+    except NonInteractiveTerminalError as error:
+        print(error, file=sys.stderr)
+        sys.exit(EXIT_USAGE)
     sys.exit(exit_code_for(value))
 
 

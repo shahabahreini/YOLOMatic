@@ -1,6 +1,6 @@
 ---
 title: "Export YOLO to ONNX, TensorRT, CoreML, OpenVINO"
-description: "Export YOLOmatic trained models to ONNX, TensorRT, CoreML, TFLite, OpenVINO, and other deployment formats."
+description: "Export YOLOmatic trained models to ONNX, TensorRT, CoreML, LiteRT (TFLite), OpenVINO, and other deployment formats."
 ---
 
 # Export & Deployment
@@ -11,24 +11,38 @@ After training a model with YOLOmatic, you can export it to a deployment-ready f
 
 ## Supported Export Formats
 
-| Format | Flag | Target Platform | Notes |
-|---|---|---|---|
-| **ONNX** | `onnx` | Universal / most runtimes | Recommended default for portability |
-| **TensorRT** | `engine` | NVIDIA GPU (Linux/Windows) | Highest GPU throughput; requires CUDA |
-| **CoreML** | `coreml` | macOS / iOS | `.mlpackage` output for Apple deployment |
-| **TensorFlow SavedModel** | `saved_model` | TF Serving, TFLite source | Full TF model directory |
-| **TensorFlow Lite** | `tflite` | Android, embedded MCU | Quantization-friendly |
-| **TensorFlow Edge TPU** | `edgetpu` | Google Coral | Requires Edge TPU compiler |
-| **OpenVINO** | `openvino` | Intel CPU/GPU/VPU | Intel Neural Compute Stick 2 |
-| **PaddlePaddle** | `pb` | Baidu inference | PaddleDetection ecosystem |
-| **NCNN** | `ncnn` | ARM / mobile CPU | Tencent mobile runtime |
-| **RKNN** | `rknn` | Rockchip NPU | Edge AI boards |
+These are the formats in YOLOmatic's export menu, checked against Ultralytics 8.4.265:
+
+| Format | Flag | Target | FP16 | INT8 |
+|---|---|---|---|---|
+| **ONNX** | `onnx` | Most runtimes; the portable default | Yes | Yes |
+| **TensorRT** | `engine` | NVIDIA GPUs on Linux and Windows | Yes | Yes |
+| **OpenVINO** | `openvino` | Intel CPU, GPU and NPU | Yes | Yes |
+| **CoreML** | `coreml` | macOS and iOS (`.mlpackage`) | Yes | Yes |
+| **LiteRT** (formerly TensorFlow Lite) | `litert` | Android and embedded (`.tflite`) | No | Yes |
+| **TensorFlow SavedModel** | `saved_model` | TensorFlow Serving | No | No |
+| **Edge TPU** | `edgetpu` | Google Coral | No | Always |
+| **NCNN** | `ncnn` | ARM and mobile CPU | Yes | No |
+| **MNN** | `mnn` | Mobile and embedded | Yes | Yes |
+| **PaddlePaddle** | `paddle` | Baidu's inference stack | No | No |
+| **RKNN** | `rknn` | Rockchip NPU boards | Yes | Yes |
+| **TorchScript** | `torchscript` | PyTorch without Python | Yes | No |
+
+Ultralytics also exports to vendor-specific targets such as Hailo, Qualcomm and
+ExecuTorch. See its [export page](https://docs.ultralytics.com/modes/export/).
+
+!!! note "Renamed in Ultralytics 8.4.83"
+    `litert` replaced `tflite` and `tfjs`. Saved configs that use the old names still
+    work: YOLOmatic exports LiteRT instead.
+
+RF-DETR runs are exported to ONNX at the end of training. EoMT, SAM 3 and Detectron2
+models have no export step in YOLOmatic.
 
 ---
 
 ## Exporting via the TUI
 
-YOLOmatic exposes export options during the **Configure Model** workflow. After you select a model family and variant, look for the **Export** step in the wizard to choose a format and configure advanced options.
+The training config has an `export` block. YOLOmatic exports the best checkpoint in that format when training ends.
 
 For standalone export after training, run:
 
@@ -62,8 +76,8 @@ model.export(format="engine")
 # CoreML — Apple devices
 model.export(format="coreml")
 
-# TensorFlow Lite — Android / embedded
-model.export(format="tflite")
+# LiteRT (TensorFlow Lite) — Android / embedded
+model.export(format="litert")
 
 # OpenVINO — Intel hardware
 model.export(format="openvino")
@@ -83,8 +97,8 @@ The exported file is saved in the same directory as the source `.pt` weight.
 Reduces model size and improves throughput on supported hardware at a small accuracy cost:
 
 ```python
-model.export(format="engine", half=True)   # TensorRT FP16
-model.export(format="onnx", half=True)     # ONNX FP16
+model.export(format="engine", quantize=16)   # TensorRT FP16
+model.export(format="onnx", quantize=16)     # ONNX FP16
 ```
 
 ### INT8 Quantization
@@ -92,11 +106,13 @@ model.export(format="onnx", half=True)     # ONNX FP16
 Further reduces size and latency for edge deployment:
 
 ```python
-model.export(format="tflite", int8=True)   # TFLite INT8
-model.export(format="engine", int8=True)   # TensorRT INT8
+model.export(format="litert", quantize=8, data="data.yaml")   # LiteRT INT8
+model.export(format="engine", quantize=8, data="data.yaml")   # TensorRT INT8
 ```
 
-INT8 export requires a calibration dataset for best accuracy.
+INT8 export needs sample images (`data`) to keep its accuracy. `quantize` replaced the
+older `half=True` and `int8=True`. YOLOmatic's menu and configs keep those two names
+and translate them.
 
 ### Dynamic Input Shapes
 
@@ -152,11 +168,11 @@ model.export(format="onnx", nms=True)
 |---|---|---|
 | NVIDIA GPU server | `engine` (TensorRT) | Best throughput; build on the same CUDA version as the target server |
 | NVIDIA Jetson | `engine` (TensorRT) | Use Jetson's local TensorRT; do not cross-compile |
-| Apple Silicon Mac | `coreml` | `.mlpackage` runs natively on M1/M2/M3 |
+| Apple Silicon Mac | `coreml` | `.mlpackage` runs natively on Apple Silicon |
 | iPhone / iPad | `coreml` | Submit `.mlpackage` directly to Xcode |
-| Android | `tflite` | Integrate with TFLite Android SDK |
-| Google Coral (Edge TPU) | `edgetpu` | Requires Edge TPU compiler post-export |
-| Intel CPU / iGPU / VPU | `openvino` | Use OpenVINO Model Server for serving |
+| Android | `litert` | Use the LiteRT runtime |
+| Google Coral (Edge TPU) | `edgetpu` | The export needs Google's Edge TPU compiler, which runs on Linux |
+| Intel CPU / iGPU / NPU | `openvino` | Use OpenVINO Model Server for serving |
 | ARM CPU / Raspberry Pi | `ncnn` | No external runtime needed; ships as `.bin` + `.param` |
 | Rockchip board | `rknn` | Use RKNN Toolkit post-export |
 | Cloud API (any framework) | `onnx` | Use ONNX Runtime or Triton Inference Server |
@@ -165,15 +181,15 @@ model.export(format="onnx", nms=True)
 
 ## ONNX Export Prerequisites
 
-ONNX export requires `onnx` and `onnxslim` in the environment. YOLOmatic includes these in its dependency set. If you see an import error, re-sync the environment:
+ONNX export requires `onnx` and `onnxslim` in the environment. They are in the optional `export` extra. From a repository checkout:
 
 ```sh
-uv sync
+uv sync --extra export
 ```
 
 TensorRT export additionally requires:
 1. A CUDA-capable GPU with matching CUDA/cuDNN installed
-2. TensorRT installed (matches your CUDA version)
+2. The `tensorrt` extra (`uv sync --extra tensorrt`)
 3. The export must run on the same machine where inference will happen
 4. A workspace value that fits the build GPU and model size
 

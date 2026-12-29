@@ -19,4 +19,4 @@ body:
     id: version
     attributes:
       label: YOLOmatic version or commit
-      placeholder: "4.4.0 or git SHA"
+      placeholder: "7.1.0 or git SHA"

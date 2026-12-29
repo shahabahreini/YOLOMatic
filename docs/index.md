@@ -1,6 +1,6 @@
 ---
-title: "YOLOmatic: YOLO, RF-DETR and SAM 3.1 training in the terminal"
-description: "Terminal app to configure, train, benchmark and export YOLO26, YOLOv12, YOLO11, RF-DETR, SAM 3.1 and Detectron2 detection, segmentation and pose models."
+title: "YOLOmatic: YOLO, RF-DETR and SAM 3 training in the terminal"
+description: "Terminal app to configure, train, benchmark and export YOLO26, YOLOv12, YOLO11, RF-DETR, EoMT, SAM 3 and Detectron2 detection, segmentation and pose models."
 ---
 
 # YOLOmatic
@@ -9,7 +9,7 @@ description: "Terminal app to configure, train, benchmark and export YOLO26, YOL
 
 **Train computer-vision models from one terminal.** YOLOmatic is a Python
 terminal app that configures, trains, fine-tunes, benchmarks and exports
-**YOLO26, YOLOv12, YOLO11, YOLOv10, YOLOv9, YOLOv8, YOLOX, RF-DETR, SAM 3.1 and
+**YOLO26, YOLOv12, YOLO11, YOLOv10, YOLOv9, YOLOv8, YOLOX, RF-DETR, EoMT, SAM 3 and
 Detectron2** models for object detection, segmentation and pose estimation.
 Everything runs on your own machine.
 
@@ -18,10 +18,12 @@ Everything runs on your own machine.
   Your browser cannot play this video. <a href="assets/showreel/yolomatic-showreel.mp4">Download the YOLOmatic showreel (MP4)</a>.
 </video>
 
+*Recorded with an earlier version. Menus have changed since; to install, follow the [install guide](getting-started/install.md).*
+
 ## Quickstart
 
 ```sh
-uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.0.2
+uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.1.0
 yolomatic
 ```
 
@@ -51,9 +53,10 @@ through a complete run.
 | Configure training | `yolomatic` (Configure Model) | YAML config for the selected model and dataset |
 | Train | `yolomatic train --config <file>` | Checkpoints, logs, exports, optional Roboflow upload |
 | Predict | `yolomatic predict --weight <file> --source <path>` | Annotated images or batch inference results |
+| Label images | [ZenLabel](https://superzenic.com/products/zenlabel) (separate app, recommended) | YOLO or COCO dataset |
 | Prepare data | `yolomatic prepare --source <dir or .ndjson>` | Validated, converted and split dataset |
 | Benchmark | `yolomatic benchmark` | HTML report with mAP, F1, rankings and UMAP |
-| Export | `yolomatic export --weight <file>` | ONNX, TensorRT, OpenVINO, CoreML, TFLite and more |
+| Export | `yolomatic export --weight <file>` | ONNX, TensorRT, OpenVINO, CoreML, LiteRT (TFLite) and more |
 | Segment with SAM | `yolomatic sam` | Auto, text-prompted or box-prompted masks |
 
 See [CLI commands](reference/cli-commands.md) for every flag and exit code.
@@ -63,10 +66,12 @@ See [CLI commands](reference/cli-commands.md) for every flag and exit code.
 | Family | Tasks in YOLOmatic | Trainer |
 | --- | --- | --- |
 | YOLO26 | Detection, instance and semantic segmentation, pose | Ultralytics |
-| YOLOv12 / YOLO11 / YOLOv9 / YOLOv8 | Detection, instance segmentation (YOLO11 and YOLOv8 also pose) | Ultralytics |
-| YOLOv10 / YOLOX | Detection | Ultralytics |
+| YOLO11 / YOLOv8 | Detection, instance segmentation, pose | Ultralytics |
+| YOLOv9 | Detection, instance segmentation (c and e sizes) | Ultralytics |
+| YOLOv12 / YOLOv10 / YOLOX | Detection | Ultralytics |
 | RF-DETR | Detection, instance segmentation, pose (preview) | Native RF-DETR |
-| SAM 3.1 | Text-prompted segmentation and mask fine-tuning | Hugging Face Transformers |
+| EoMT (DINOv3 ViT-L) | Instance and semantic segmentation | Hugging Face Transformers |
+| SAM 3 | Text-prompted segmentation and mask fine-tuning | Hugging Face Transformers |
 | Detectron2 | Detection, instance segmentation | Detectron2 |
 
 ## Learn more

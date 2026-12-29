@@ -15,7 +15,7 @@ from typing import Any
 
 from PIL import Image
 
-from yolomatic.config.settings import load_settings, save_settings
+from yolomatic.config.settings import DEFAULT_AI_MODEL, load_settings, save_settings
 from yolomatic.datasets.core import summarize_dataset
 from yolomatic.utils.cli import (
     NAV_BACK,
@@ -36,14 +36,15 @@ from yolomatic.utils.cli import (
 # Fallback models in case fetching fails
 FALLBACK_MODELS = {
     "Gemini": [
-        "gemini-2.5-flash",
-        "gemini-2.5-pro",
-        "gemini-1.5-flash",
-        "gemini-1.5-pro",
+        DEFAULT_AI_MODEL,
+        "gemini-3.6-flash",
+        "gemini-3.5-flash-lite",
     ],
     "OpenAI": [
-        "gpt-4o",
-        "gpt-4o-mini",
+        "gpt-6-luna",
+        "gpt-6.1-terra",
+        "gpt-6.2-sol",
+        "gpt-6.3-astra",
     ],
 }
 
@@ -51,9 +52,9 @@ FALLBACK_MODELS = {
 # tier (the API rejects them with "limit: 0"), so we transparently fall back to
 # these when a free-tier-only key selects a Pro model.
 FREE_TIER_GEMINI_FALLBACKS = [
-    "gemini-2.5-flash",
-    "gemini-2.0-flash",
-    "gemini-2.5-flash-lite",
+    DEFAULT_AI_MODEL,
+    "gemini-3.6-flash",
+    "gemini-3.5-flash-lite",
 ]
 
 
@@ -313,13 +314,13 @@ def fetch_multimodal_models(provider: str, api_key: str) -> list[str]:
             # Include known multimodal-capable chat families; exclude non-chat
             # endpoints (audio/realtime/embeddings/image/etc.) that can't take
             # an image-in / JSON-out request.
-            include = ("gpt-4o", "gpt-4.1", "gpt-4-turbo", "gpt-4-vision", "chatgpt-4o", "o1", "o3", "o4")
+            include = re.compile(r"(chat)?gpt-(4o|4\.1|[5-9]|\d\d)|o\d")
             exclude = ("audio", "realtime", "transcribe", "tts", "embedding", "moderation", "image", "search", "dall-e")
             models = []
             for m in res["data"]:
                 model_id = str(m.get("id", ""))
                 lower = model_id.lower()
-                if any(tok in lower for tok in include) and not any(tok in lower for tok in exclude):
+                if include.match(lower) and not any(tok in lower for tok in exclude):
                     models.append(model_id)
             return sorted(set(models))
         raise ValueError(_extract_api_error(res, "Failed to fetch models from OpenAI API"))
@@ -553,7 +554,7 @@ def query_llm_with_free_tier_fallback(
 
     raise ValueError(
         f"'{model_name}' has no Gemini free-tier quota, and no free-tier fallback "
-        f"model was usable. Switch to a free-tier model (e.g. gemini-2.5-flash) in "
+        f"model was usable. Switch to a free-tier model (e.g. {DEFAULT_AI_MODEL}) in "
         f"Settings → AI Recommendations, or enable billing on your Google API key."
     )
 
@@ -572,7 +573,7 @@ def verify_ai_setup() -> tuple[bool, str, str, str]:
     settings = load_settings()
     ai_config = settings.get("ai", {})
     provider = ai_config.get("provider", "Gemini")
-    model_name = ai_config.get("selected_model", "gemini-2.5-flash")
+    model_name = ai_config.get("selected_model", DEFAULT_AI_MODEL)
 
     api_key = ""
     if provider.lower() == "gemini":
@@ -672,7 +673,6 @@ _TRAINING_FLOAT_RANGES: dict[str, tuple[float, float]] = {
     "box": (0.0, 100.0),
     "cls": (0.0, 100.0),
     "dfl": (0.0, 100.0),
-    "label_smoothing": (0.0, 0.9),
     # Dataset fraction
     "fraction": (0.01, 1.0),
 }
@@ -1024,8 +1024,7 @@ def run_ai_recommendation_flow(model_choice: str, dataset_choice: str) -> dict |
         f"Loss Weight Parameters:\n"
         f"  - 'box': float (bounding box loss weight, e.g. 7.5 standard)\n"
         f"  - 'cls': float (class classification loss weight, e.g. 0.5 standard)\n"
-        f"  - 'dfl': float (distribution focal loss weight, e.g. 1.5 standard)\n"
-        f"  - 'label_smoothing': float (0.0 to 0.9, label smoothing value)\n\n"
+        f"  - 'dfl': float (distribution focal loss weight, e.g. 1.5 standard)\n\n"
         f"Advanced/Hardware Parameters:\n"
         f"  - 'rect': boolean (aspect ratio training)\n"
         f"  - 'fraction': float (0.01 to 1.0, dataset fraction to train on)\n"

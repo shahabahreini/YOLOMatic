@@ -23,10 +23,8 @@ Before running the benchmark wizard you need:
    `train`, `val`/`valid`, or `test` image splits. COCO annotations remain
    supported for legacy single-split benchmark calls.
 
-COCO JSON validation sets can be exported from Roboflow using the COCO export preset, or generated from Labelbox NDJSON using `yolomatic-convert`.
-
-!!! note "RF-DETR, SAM, and Detectron2 are not supported"
-    The benchmark engine currently targets Ultralytics YOLO checkpoints and exports that can be loaded by `ultralytics.YOLO`. RF-DETR, SAM 3.1, and Detectron2 use their own evaluation paths.
+!!! note "RF-DETR, EoMT, SAM, and Detectron2 are not supported"
+    The benchmark engine currently targets Ultralytics YOLO checkpoints and exports that can be loaded by `ultralytics.YOLO`. The other families report their scores during training.
 
 ---
 
@@ -128,16 +126,14 @@ UMAP embeds the model's feature representations of each image into 2D space. Clu
 
 ---
 
-## Preparing a COCO Validation Set
+## Using a COCO Validation Set
 
-If your dataset is in YOLO format, convert a validation split to COCO:
+A YOLO dataset needs no conversion. If you only have an NDJSON export, turn it into a COCO or YOLO dataset first:
 
 ```sh
 uv run yolomatic-convert
 ```
 
-Select the validation folder and choose COCO JSON as the output format. The converter emits `_annotations.coco.json` compatible with the benchmark engine.
-
-Alternatively, export directly from Roboflow using **Format → COCO** and select the validation version.
+A Roboflow **COCO** export also works as it is.
 
 Related pages: [Models](models.md), [Datasets](datasets.md), [CLI Commands](../reference/cli-commands.md), [NDJSON Conversion](../reference/ndjson-conversion.md).

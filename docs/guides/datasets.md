@@ -9,6 +9,35 @@ YOLOmatic works with standard YOLO folders, COCO JSON annotations, Labelbox NDJS
 
 ---
 
+## Labelling Images
+
+If your images have no labels yet, we recommend [ZenLabel](https://superzenic.com/products/zenlabel),
+a desktop app that works on your own computer, like YOLOmatic does. It is a paid app
+with a 7-day trial.
+
+ZenLabel opens and exports these formats:
+
+| You want to train | Draw in ZenLabel | Export as |
+|---|---|---|
+| Detection | Boxes | YOLO detection or COCO detection |
+| Instance segmentation | Polygons, or brush masks converted to polygons | YOLO segmentation or COCO polygons |
+| Semantic segmentation | Polygons. YOLOmatic builds the masks from them | YOLO segmentation |
+| Pose | Keypoints | YOLO pose |
+
+Put the exported folder in `datasets/`. What to do next depends on the format:
+
+- **YOLO** exports keep your train, validation and test splits, so you can train on them right away.
+- **COCO** exports are one `annotations.json` for all images. Run **Prepare / Split Dataset**
+  before training. This needs YOLOmatic 7.1.0 or later.
+
+ZenLabel also exports YOLO oriented boxes, which YOLOmatic does not train. It does not read
+semantic mask images, COCO RLE or NDJSON. Load Labelbox and Ultralytics NDJSON files into
+YOLOmatic directly.
+
+Any tool that exports YOLO or COCO works as well.
+
+---
+
 ## YOLO Layout
 
 The standard YOLO dataset layout:
@@ -84,7 +113,7 @@ Flat datasets are recognized for summary and conversion workflows.
 
 ## COCO Layout
 
-Use COCO JSON for Detectron2 training, SAM 3.1 fine-tuning, and benchmark validation:
+Detectron2 and SAM 3 fine-tuning need COCO JSON. RF-DETR, EoMT and the benchmark also accept it:
 
 ```text
 datasets/my_dataset/
@@ -125,7 +154,7 @@ A valid `_annotations.coco.json` must include:
 }
 ```
 
-Roboflow's **COCO export** preset generates this structure directly. The benchmark engine (`yolomatic-benchmark`) also requires this format.
+Roboflow's **COCO export** preset generates this structure directly.
 
 ---
 
@@ -176,7 +205,7 @@ YOLOmatic can merge multiple YOLO-format datasets into one:
 - Images are hard-linked where possible (no duplication on same filesystem)
 - Output follows the standard YOLO layout with a fresh `data.yaml`
 
-Access combining via **Prepare Dataset → Combine Datasets** in the TUI.
+Choose **Combine Datasets** in the main menu.
 
 ---
 
@@ -198,7 +227,7 @@ Choose **Augment Dataset**. See the [Augmentation guide](augmentation.md) for th
 uv run yolomatic-ultralytics
 ```
 
-This wizard downloads datasets published on the Ultralytics Platform, converts the NDJSON export to YOLO format, and places the result in the configured output directory (default: `datasets/ultralytics/downloads`).
+This wizard downloads a dataset from the [Ultralytics Platform](https://platform.ultralytics.com/) and prepares it for training. The download goes to `datasets/ultralytics/downloads` and the prepared dataset to `datasets/`. Both can be changed in **Settings**.
 
 ---
 

@@ -1,6 +1,6 @@
 ---
 title: "Train and fine-tune RF-DETR models"
-description: "Configure, train, and fine-tune RF-DETR detection and segmentation models with YOLOmatic. Full variant tables, training parameters, and Roboflow deployment."
+description: "Configure, train, and fine-tune RF-DETR detection, segmentation and keypoint models with YOLOmatic. Full variant tables, training parameters, and Roboflow deployment."
 ---
 
 # RF-DETR
@@ -13,28 +13,31 @@ YOLOmatic routes RF-DETR configs to the native RF-DETR trainer instead of the Ul
 
 ### Detection Variants
 
-| Model | Class | mAP 50-95 | Latency T4 (ms) | Params (M) | Resolution | License |
+| Model | Class | mAP 50-95 | Latency T4 TensorRT (ms) | Params (M) | Resolution | License |
 |---|---|---:|---:|---:|---:|---|
+| RF-DETR-Atto | `RFDETRAtto` | 30.5 | 1.0 | 7.4 | 380 | PML-1.0 |
+| RF-DETR-Femto | `RFDETRFemto` | 37.8 | 1.4 | 7.9 | 384 | PML-1.0 |
+| RF-DETR-Pico | `RFDETRPico` | 41.6 | 1.7 | 8.4 | 560 | PML-1.0 |
 | RF-DETR-Nano | `RFDETRNano` | 48.4 | 2.3 | 30.5 | 384 | Apache-2.0 |
 | RF-DETR-Small | `RFDETRSmall` | 53.0 | 3.5 | 32.1 | 512 | Apache-2.0 |
 | RF-DETR-Medium | `RFDETRMedium` | 54.7 | 4.4 | 33.7 | 576 | Apache-2.0 |
 | RF-DETR-Large | `RFDETRLarge` | 56.5 | 6.8 | 33.9 | 704 | Apache-2.0 |
-| RF-DETR-XLarge | `RFDETRXLarge` | 58.6 | 11.5 | 126.4 | 700 | **PML-1.0** |
-| RF-DETR-2XLarge | `RFDETR2XLarge` | 60.1 | 17.2 | 126.9 | 880 | **PML-1.0** |
+| RF-DETR-XLarge | `RFDETRXLarge` | 58.6 | 11.5 | 126.4 | 700 | PML-1.0 |
+| RF-DETR-2XLarge | `RFDETR2XLarge` | 60.1 | 17.2 | 126.9 | 880 | PML-1.0 |
 
 !!! warning "Plus models require additional dependency"
-    RF-DETR XLarge and 2XLarge (the "Plus" variants) require `rfdetr[plus]` and use Roboflow's PML-1.0 model license. Check the license terms before using these variants in commercial products.
+    RF-DETR Atto, Femto, Pico, XLarge and 2XLarge (the "Plus" variants) require `rfdetr[plus]` and use Roboflow's PML-1.0 model license. Check the license terms before using these variants in commercial products.
 
 ### Segmentation Variants
 
-| Model | Class | Default Resolution | License |
-|---|---|---:|---|
-| RF-DETR-Seg-Nano | `RFDETRSegNano` | 312 | Apache-2.0 |
-| RF-DETR-Seg-Small | `RFDETRSegSmall` | 384 | Apache-2.0 |
-| RF-DETR-Seg-Medium | `RFDETRSegMedium` | 432 | Apache-2.0 |
-| RF-DETR-Seg-Large | `RFDETRSegLarge` | 504 | Apache-2.0 |
-| RF-DETR-Seg-XLarge | `RFDETRSegXLarge` | 624 | Apache-2.0 |
-| RF-DETR-Seg-2XLarge | `RFDETRSeg2XLarge` | 768 | Apache-2.0 |
+| Model | Class | mAP mask 50-95 | Latency T4 TensorRT (ms) | Params (M) | Resolution | License |
+|---|---|---:|---:|---:|---:|---|
+| RF-DETR-Seg-Nano | `RFDETRSegNano` | 40.3 | 3.4 | 33.6 | 312 | Apache-2.0 |
+| RF-DETR-Seg-Small | `RFDETRSegSmall` | 43.1 | 4.4 | 33.7 | 384 | Apache-2.0 |
+| RF-DETR-Seg-Medium | `RFDETRSegMedium` | 45.3 | 5.9 | 35.7 | 432 | Apache-2.0 |
+| RF-DETR-Seg-Large | `RFDETRSegLarge` | 47.1 | 8.8 | 36.2 | 504 | Apache-2.0 |
+| RF-DETR-Seg-XLarge | `RFDETRSegXLarge` | 48.8 | 13.5 | 38.1 | 624 | Apache-2.0 |
+| RF-DETR-Seg-2XLarge | `RFDETRSeg2XLarge` | 49.9 | 21.8 | 38.6 | 768 | Apache-2.0 |
 
 ### Keypoint / Pose Variant (preview)
 
@@ -80,7 +83,7 @@ Choose **Configure Model** → **RF-DETR** → select a variant and dataset → 
 uv run yolomatic-train
 ```
 
-The smart training router reads the `family: RF-DETR` field in the config and dispatches to the native RF-DETR trainer. YOLOmatic downloads official pretrained weights automatically for fresh training.
+The smart training router reads `settings.model_family: rfdetr` in the config and dispatches to the native RF-DETR trainer. YOLOmatic downloads official pretrained weights automatically for fresh training.
 
 ### Step 3 — Monitor
 
@@ -124,25 +127,29 @@ RF-DETR uses different parameter names from Ultralytics YOLO. The most important
 
 | Parameter | Typical Values | Description |
 |---|---|---|
-| `epochs` | 50–100 | Transformer models converge faster than CNNs and typically need fewer epochs |
-| `batch_size` | 4–8 | Transformers use significantly more VRAM per image than CNNs |
+| `epochs` | 100 (generated default) | Early stopping is on by default |
+| `batch_size` | 2–8 | Chosen from your GPU memory. Transformers use more VRAM per image than CNNs |
 | `lr` | `1e-4` | Learning rate; lower than typical YOLO lr0 |
-| `grad_accum_steps` | 4 | Gradient accumulation steps for effective larger batch sizes on limited VRAM |
+| `grad_accum_steps` | 1–4 | Gradient accumulation steps for effective larger batch sizes on limited VRAM |
 | `resolution` | 384–880 | Input resolution; each variant has a model-specific default |
 
 ### Example Config Fragment
 
 ```yaml
-family: RF-DETR
-model: rfdetr_large
-task: detect
-dataset: datasets/my_dataset/data.yaml
-
+settings:
+  model_family: rfdetr
+  model_type: RF-DETR-Large
+  dataset: my_dataset
+  task: detection
 training:
-  epochs: 75
+  epochs: 100
+  resolution: 704
   batch_size: 4
+  grad_accum_steps: 2
   lr: 0.0001
-  grad_accum_steps: 4
+  lr_encoder: 0.00015
+  early_stopping: true
+  output_dir: runs/rfdetr/rf-detr-large
 ```
 
 ---
@@ -163,7 +170,7 @@ If you hit OOM errors, reduce `batch_size` and increase `grad_accum_steps` to ma
 
 ## Dataset Format
 
-RF-DETR training uses YOLO-format datasets with `data.yaml` (same as Ultralytics YOLO). Internally, YOLOmatic converts COCO annotations to the format required by the RF-DETR trainer when needed.
+Detection and segmentation accept YOLO datasets with a `data.yaml`, or COCO JSON. Keypoint training needs COCO keypoints; YOLOmatic converts YOLO pose datasets for you.
 
 ---
 
@@ -186,7 +193,7 @@ Alternatively, use direct CLI flags:
 
 ```sh
 uv run yolomatic-upload \
-  --weight runs/rf-detr/train/weights/best.pth \
+  --weight runs/rfdetr/rf-detr-large/checkpoint_best_total.pth \
   --workspace my-workspace \
   --project-ids my-project \
   --version 1

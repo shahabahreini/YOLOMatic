@@ -12,12 +12,12 @@ YOLOmatic supports Python 3.12 and 3.13.
 YOLOmatic is installed from its GitHub releases (it is not on PyPI yet):
 
 ```sh
-uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.0.2
+uv tool install --python 3.12 git+https://github.com/shahabahreini/YOLOMatic@v7.1.0
 yolomatic
 ```
 
-Replace `v7.0.2` with any [release tag](https://github.com/shahabahreini/YOLOMatic/releases),
-or drop `@v7.0.2` to install the latest `main`.
+Replace `v7.1.0` with any [release tag](https://github.com/shahabahreini/YOLOMatic/releases),
+or drop `@v7.1.0` to install the latest `main`.
 
 ## Optional Extras
 
@@ -31,11 +31,12 @@ opt-in:
 | `tensorrt` | TensorRT (CUDA 12) | `.engine` exports on NVIDIA GPUs |
 | `clearml` | ClearML | Experiment tracking |
 | `viz` | umap-learn | UMAP plots in benchmark reports (PCA is used otherwise) |
-| `sam` | transformers, accelerate | SAM 3.1 fine-tuning and segmentation |
+| `sam` | transformers, accelerate | SAM 3 fine-tuning and segmentation |
+| `eomt` | transformers, accelerate | EoMT (DINOv3) training and prediction. New in 7.1.0 |
 | `all` | Everything above | |
 
 ```sh
-uv tool install --python 3.12 "yolomatic[export,clearml] @ git+https://github.com/shahabahreini/YOLOMatic@v7.0.2"
+uv tool install --python 3.12 "yolomatic[export,clearml] @ git+https://github.com/shahabahreini/YOLOMatic@v7.1.0"
 ```
 
 A missing extra is reported with the exact command to install it.
@@ -58,7 +59,7 @@ cp .env.example .env
 
 Fill in what you use: `ROBOFLOW_API_KEY` / `ROBOFLOW_WORKSPACE` /
 `ROBOFLOW_PROJECT_IDS` for Roboflow, `ULTRALYTICS_API_KEY` for the Ultralytics
-Platform, `HF_TOKEN` for SAM 3.1. AI-recommendation keys entered in
+Platform, `HF_TOKEN` for SAM 3. AI-recommendation keys entered in
 **Settings > AI** are stored in your operating system's credential store
 (Keychain, Credential Locker or Secret Service); set `YOLOMATIC_KEYRING=0` to
 keep them in the settings file instead.

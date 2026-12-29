@@ -20,6 +20,7 @@ from yolomatic.datasets import (
 from yolomatic.datasets.cache import is_dataset_runtime_cache
 from yolomatic.models.data import model_data_dict
 from yolomatic.models.detectron2 import get_detectron2_variant
+from yolomatic.models.eomt import EOMT_FAMILY, get_eomt_variant
 from yolomatic.models.rfdetr import get_rfdetr_variant
 from yolomatic.utils.ml_dependencies import MLDependencyError, import_torch
 from yolomatic.utils.project import resolve_split_paths
@@ -574,13 +575,13 @@ class BaseConfigGenerator:
         is_pose = normalized.endswith("-pose")
         # Ordered list of (prefix, base_key, seg_key, pose_key, sem_key). The first
         # prefix to match wins, so longer/more specific prefixes come first.
-        # ``pose_key``/``sem_key`` are None for families without official weights
+        # ``seg_key``/``pose_key``/``sem_key`` are None for families without official weights
         # (they fall back to the raw name so a missing key surfaces instead of
         # mis-mapping). Only YOLO26 ships semantic-segmentation weights.
         prefixes = (
             ("yolo26", "yolo26", "yolo26-seg", "yolo26-pose", "yolo26-sem"),
-            ("yolov12", "yolov12", "yolov12-seg", None, None),
-            ("yolo12", "yolov12", "yolov12-seg", None, None),
+            ("yolov12", "yolov12", None, None, None),
+            ("yolo12", "yolov12", None, None, None),
             ("yolov11", "yolov11", "yolov11-seg", "yolov11-pose", None),
             ("yolo11", "yolov11", "yolov11-seg", "yolov11-pose", None),
             ("yolov10", "yolov10", "yolov10", None, None),
@@ -595,7 +596,7 @@ class BaseConfigGenerator:
                 if is_sem:
                     return sem_key or normalized
                 if is_seg:
-                    return seg_key
+                    return seg_key or normalized
                 return base_key
         return normalized
 
@@ -1149,6 +1150,54 @@ class Detectron2ConfigGenerator(BaseConfigGenerator):
         }
 
 
+class EoMTConfigGenerator(BaseConfigGenerator):
+    """Generates YAML training config for EoMT (DINOv3 ViT-L)."""
+
+    def generate_config(
+        self,
+        model_choice: str,
+        finetune_source: str | None = None,
+        finetune_strategy: str | None = None,
+    ) -> dict[str, Any]:
+        self.extract_dataset_info()
+        variant = get_eomt_variant(model_choice)
+        integration_settings = load_settings()
+        return {
+            "settings": {
+                "model_family": EOMT_FAMILY,
+                "model_type": model_choice,
+                "dataset": self.dataset_path.name,
+                "task": variant.task,
+                "auto_download_pretrained": finetune_source is None,
+            },
+            "clearml": snapshot_clearml_settings(integration_settings, "EoMT", model_choice),
+            "dataset": self._prepared_dataset_config(EOMT_FAMILY, variant.task),
+            "model": {"base_model": finetune_source or variant.hf_model_id},
+            "training": {
+                "epochs": 12 if finetune_strategy == "short_adaptation" else 30,
+                "batch_size": 1,
+                "grad_accum_steps": 4,
+                "input_size": variant.resolution,
+                "strategy": "last_blocks",
+                "learning_rate": 1e-4,
+                "backbone_lr_mult": 0.1,
+                "weight_decay": 0.05,
+                "warmup_ratio": 0.05,
+                "max_grad_norm": 1.0,
+                "flip_prob": 0.5,
+                "scale_min": 0.5,
+                "scale_max": 1.5,
+                "amp": True,
+                "workers": min(4, self._get_optimal_workers()),
+                "device": self._detect_device(),
+                "seed": 42,
+                "output_dir": "runs/eomt",
+            },
+            "export": {"enabled": False},
+            "roboflow": snapshot_roboflow_settings(integration_settings),
+        }
+
+
 class YOLOConfigGenerator(BaseConfigGenerator):
     def generate_config(
         self,
@@ -1217,7 +1266,7 @@ class YOLOConfigGenerator(BaseConfigGenerator):
             "dataset": dataset_config,
             "export": {
                 "format": "onnx",
-                "optimize": True,
+                "optimize": False,
                 "half": False,
                 "nms": True,
                 "int8": False,
@@ -1283,10 +1332,10 @@ class YOLOConfigGenerator(BaseConfigGenerator):
 
 
 class SAMConfigGenerator(BaseConfigGenerator):
-    """Generates YAML training config for SAM 3.1 fine-tuning."""
+    """Generates YAML training config for SAM 3 fine-tuning."""
 
     _DEFAULTS: dict[str, Any] = {
-        "base_model": "facebook/sam3.1",
+        "base_model": "facebook/sam3",
         "freeze_image_encoder": True,
         "fine_tune_strategy": "decoder_only",
         "epochs": 10,
@@ -1301,7 +1350,7 @@ class SAMConfigGenerator(BaseConfigGenerator):
 
     def generate_config(
         self,
-        model_choice: str = "SAM 3.1",
+        model_choice: str = "SAM 3",
         finetune_source: str | None = None,
     ) -> dict[str, Any]:
         from datetime import datetime
@@ -1312,7 +1361,7 @@ class SAMConfigGenerator(BaseConfigGenerator):
         self.extract_dataset_info()
 
         base_model = finetune_source or variant.hf_model_id
-        run_name = f"sam3.1_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+        run_name = f"sam3_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
 
         training_keys = (
             "epochs", "batch_size", "learning_rate", "weight_decay",

@@ -14,6 +14,9 @@ import yaml
 
 SETTINGS_PATH = Path("configs") / "yolomatic_settings.yaml"
 
+# Google's current stable Flash model, with a free tier (checked 2026-12-29).
+DEFAULT_AI_MODEL = "gemini-3.8-flash"
+
 DEFAULT_SETTINGS: dict[str, Any] = {
     "clearml": {
         "enabled": True,
@@ -48,7 +51,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
         "provider": "Gemini",
         "gemini_api_key": "",
         "openai_api_key": "",
-        "selected_model": "gemini-2.5-flash",
+        "selected_model": DEFAULT_AI_MODEL,
     },
 }
 

@@ -1,3 +1,8 @@
-from .generator import Detectron2ConfigGenerator, RFDETRConfigGenerator, YOLOConfigGenerator
+from .generator import (
+    Detectron2ConfigGenerator,
+    EoMTConfigGenerator,
+    RFDETRConfigGenerator,
+    YOLOConfigGenerator,
+)
 
-__all__ = ["Detectron2ConfigGenerator", "RFDETRConfigGenerator", "YOLOConfigGenerator"]
+__all__ = ["Detectron2ConfigGenerator", "EoMTConfigGenerator", "RFDETRConfigGenerator", "YOLOConfigGenerator"]

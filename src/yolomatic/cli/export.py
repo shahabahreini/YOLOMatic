@@ -24,6 +24,7 @@ from yolomatic.utils.export_config import (
     filter_export_defaults,
     filter_export_definitions,
     supported_formats_for_model,
+    to_ultralytics_export_args,
 )
 from yolomatic.utils.logging_setup import log_exception
 from yolomatic.utils.ml_dependencies import (
@@ -45,8 +46,7 @@ SUPPORTED_FORMATS = {
     "NCNN": "ncnn",
     "TorchScript": "torchscript",
     "TF SavedModel": "saved_model",
-    "TF Lite": "tflite",
-    "TF.js": "tfjs",
+    "LiteRT (TF Lite)": "litert",
     "Paddle": "paddle",
     "Edge TPU": "edgetpu",
     "MNN": "mnn",
@@ -118,7 +118,7 @@ def _export_definitions() -> list[ParameterDefinition]:
             default=False,
             value_type="bool",
             description="Simplify ONNX Graph",
-            help_text="Optimizes the ONNX graph structure by folding constants, removing redundant operations, and fusing constant nodes using 'onnx-simplifier'. Highly recommended for ONNX exports to ensure optimal speed, smaller files, and better compatibility with inference engines.",
+            help_text="Optimizes the ONNX graph structure by folding constants, removing redundant operations, and fusing constant nodes using 'onnxslim'. Highly recommended for ONNX exports to ensure optimal speed, smaller files, and better compatibility with inference engines.",
             affects="Fuses redundant graph operations, improving ONNX/TensorRT deployment stability and speed.",
             option_descriptions={
                 "True": "Simplify the model graph. Recommended for clean and fast ONNX models.",
@@ -192,34 +192,6 @@ def _export_definitions() -> list[ParameterDefinition]:
             description="Export Target Device",
             help_text="Specifies the hardware accelerator (e.g. '0' for CUDA GPU, 'cpu' for CPU) to compile the model on. For TensorRT, the engine MUST be compiled on the exact GPU model (e.g., Jetson vs desktop RTX) intended for deployment, as compilation is device-specific.",
             affects="Determines compilation hardware. Highly critical for hardware-locked formats like TensorRT.",
-            config_section="export",
-        ),
-        ParameterDefinition(
-            name="keras",
-            category="Configuration",
-            default=False,
-            value_type="bool",
-            description="Use Keras Layers",
-            help_text="Forces TensorFlow SavedModel exports to use Keras-compatible layers. Enable this if you plan to import the model back into a Keras training/inference pipeline. Leave disabled for standard deployment in TensorFlow Serving.",
-            affects="Changes internal TF SavedModel node structures to match the Keras framework format.",
-            option_descriptions={
-                "True": "Use Keras wrappers. Best for integration into Keras-based Python pipelines.",
-                "False": "Use standard raw TensorFlow graph structures.",
-            },
-            config_section="export",
-        ),
-        ParameterDefinition(
-            name="optimize",
-            category="Optimization",
-            default=False,
-            value_type="bool",
-            description="Runtime Optimizations",
-            help_text="Enables target-specific compiler optimization passes. For TorchScript, this applies mobile JIT optimizations for mobile deployment (Lite Interpreter). For other backends, it can enable higher level compiler optimizations.",
-            affects="Invokes additional optimization passes depending on the target export format.",
-            option_descriptions={
-                "True": "Enable backend-specific compilation/mobile optimizations.",
-                "False": "Disable extra optimizations, exporting the graph in its standard form.",
-            },
             config_section="export",
         ),
         ParameterDefinition(
@@ -303,8 +275,6 @@ def _get_defaults_for_format(fmt: str) -> dict[str, Any]:
         "batch": 1,
         "opset": 17,
         "device": default_export_device(),
-        "keras": False,
-        "optimize": False,
         "data": "",
         "trt_dynamic_batch": False,
     }
@@ -410,9 +380,8 @@ def get_renamed_path(original_path: Path, format_ext: str, params: dict[str, Any
         "torchscript": ".torchscript",
         "saved_model": "_saved_model",
         "pb": ".pb",
-        "tflite": ".tflite",
+        "litert": ".tflite",
         "edgetpu": "_edgetpu.tflite",
-        "tfjs": "_web_model",
         "paddle": "_paddle_model",
         "mnn": ".mnn",
         "rknn": ".rknn",
@@ -712,12 +681,11 @@ def _run_export(args: argparse.Namespace, root: Path) -> CommandResult:
         "TensorRT (engine)": "Best for NVIDIA GPUs. Expected Boost: 3x-5x faster inference. Ideal for local workstations and Jetson devices. Requires TRT runtime matching export version.",
         "ONNX": "Universal standard. Expected Boost: 1.5x-2x faster. Great middle-ground for cross-platform deployment and flexible inference engines.",
         "OpenVINO": "Best for Intel CPUs/iGPUs. Expected Boost: 2x-3x faster CPU inference. Highly optimized for systems without discrete GPUs.",
-        "CoreML": "Best for Apple Silicon (M1/M2/M3) and iOS. Expected Boost: 2x-4x faster leveraging the dedicated Apple Neural Engine (ANE).",
+        "CoreML": "Best for Apple Silicon (M-series) and iOS. Expected Boost: 2x-4x faster leveraging the dedicated Apple Neural Engine (ANE).",
         "NCNN": "Best for mobile and ARM edge devices. Highly optimized lightweight C++ inference, great for Raspberry Pi and similar edge nodes.",
         "TorchScript": "PyTorch's native JIT format. Modest speedup but offers excellent portability and deployment ease across PyTorch C++ environments.",
         "TF SavedModel": "Standard TensorFlow format. Good for TF Serving or enterprise TensorFlow pipelines.",
-        "TF Lite": "Best for Android and embedded devices. Expected Boost: 2x-3x faster, especially when paired with INT8 quantization.",
-        "TF.js": "Best for web deployment. Runs directly in the browser via WebGL or WebGPU for zero-install client-side inference.",
+        "LiteRT (TF Lite)": "Google's current name for TensorFlow Lite; writes a .tflite file. Best for Android and embedded devices. Expected Boost: 2x-3x faster, especially when paired with INT8 quantization.",
         "Paddle": "Export to PaddlePaddle format for deployment specifically inside the Baidu ecosystem.",
         "Edge TPU": "Targeted specifically for Google Coral Edge TPUs. Delivers exceptional speed-per-watt hardware acceleration.",
         "MNN": "Alibaba's Mobile Neural Network. Highly efficient inference framework for iOS and Android.",
@@ -800,8 +768,7 @@ def _run_export(args: argparse.Namespace, root: Path) -> CommandResult:
                     pass
 
         def _do_export(kwargs: dict) -> str | None:
-            yolo_kwargs = kwargs.copy()
-            yolo_kwargs.pop("trt_dynamic_batch", None)
+            yolo_kwargs = to_ultralytics_export_args(kwargs, warn=console.print)
             m = YOLO(str(weight_path))
             return m.export(**yolo_kwargs)
 

@@ -13,30 +13,31 @@ class SAMVariant:
     family: str = "sam3.1"
 
 
+# Meta publishes SAM 3.1 only as a raw .pt file for its own code, so transformers
+# cannot load it. Configs written by older YOLOmatic versions may still name it.
+UNLOADABLE_SAM_MODEL = "facebook/sam3.1"
+
+# "sam3.1" stays the internal family key: existing configs and run folders use it.
 SAM_VARIANTS: dict[str, SAMVariant] = {
-    "SAM 3.1": SAMVariant(
-        model="SAM 3.1",
-        hf_model_id="facebook/sam3.1",
-        task="segmentation",
-        params_b=0.873,
-        description=(
-            "SAM 3.1 with Object Multiplex — shared memory for simultaneous "
-            "multi-object tracking at 7× faster throughput."
-        ),
-        family="sam3.1",
-    ),
     "SAM 3": SAMVariant(
         model="SAM 3",
         hf_model_id="facebook/sam3",
         task="segmentation",
         params_b=0.848,
         description=(
-            "SAM 3 base — open-vocabulary concept segmentation without "
-            "Object Multiplex. Predecessor to SAM 3.1."
+            "SAM 3 — segment everything, by text concept, or from boxes."
         ),
         family="sam3.1",
     ),
 }
+
+
+def check_sam_model_id(model_id: str) -> None:
+    """Fail early, with the fix, instead of on a missing file after the download starts."""
+    if model_id.strip().lower() == UNLOADABLE_SAM_MODEL:
+        raise ValueError(
+            f"{UNLOADABLE_SAM_MODEL} has no weights that transformers can load. Use facebook/sam3 instead."
+        )
 
 
 def is_sam_model(value: str | None) -> bool:

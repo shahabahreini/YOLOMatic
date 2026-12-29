@@ -42,6 +42,10 @@ class ShortNameTest(unittest.TestCase):
     def test_sem_models_keep_their_size_letter_in_compact_labels(self) -> None:
         from yolomatic.utils.tui import model_chart_short_name as short_name
 
+        self.assertEqual(short_name("RF-DETR-Seg-Nano"), "Nano")
+        self.assertEqual(short_name("EoMT-L-1280-seg"), "1280")
+        self.assertEqual(short_name("YOLOv10-N"), "N")
+
         for name, expected_size in (
             ("YOLO26X-sem", "X"),
             ("YOLO26N-sem", "N"),

@@ -24,7 +24,9 @@ datasets/my_dataset/
 
 `data.yaml` must define `train`, `val` (or `valid`), `nc`, and `names`. See [Datasets](../guides/datasets.md) for the exact format.
 
-**No dataset yet?** Use the preparation wizard to split a flat image+label folder:
+**No labels yet?** Draw them in [ZenLabel](https://superzenic.com/products/zenlabel) or another tool that exports YOLO or COCO. See [Labelling images](../guides/datasets.md#labelling-images).
+
+**Not split yet?** Use the preparation wizard to split a flat image+label folder:
 
 ```sh
 uv run yolomatic-prepare
@@ -50,12 +52,11 @@ uv run yolomatic
 
 Choose **Configure Model** from the menu.
 
-1. **Select a model family** — for a first run, choose **YOLO26** or **YOLO11**
-2. **Select a variant** — `nano` or `small` is recommended for smoke tests (fast, low VRAM)
-3. **Select a task** — `detect` for object detection, `segment` for instance segmentation
-4. **Select your dataset** — choose the `data.yaml` from step 1
-5. **Review hardware settings** — YOLOmatic detects your CUDA/MPS/CPU environment and suggests appropriate defaults
-6. **Save the config** — the wizard writes a YAML file to `configs/`
+1. **Select a model family.** The list is grouped by task: detection, segmentation and pose. For a first run, choose **yolo26**.
+2. **Select a size.** `n` (nano) or `s` (small) is best for a first test: fast, and light on memory.
+3. **Select your dataset** from the `datasets/` folder.
+4. **Review the settings.** YOLOmatic detects CUDA, MPS or CPU and suggests defaults.
+5. **Save the config.** The wizard writes a YAML file to `configs/`.
 
 The generated config captures all settings and is the single source of truth for training.
 
@@ -72,7 +73,7 @@ uv run yolomatic-train
 **What happens at startup:**
 
 - YOLOmatic reads the saved config from `configs/`
-- The smart router dispatches to the correct trainer based on the `family` field
+- The smart router dispatches to the correct trainer based on `settings.model_family`
 - A hardware preflight check verifies CUDA availability
 - If ClearML is configured, a tracking task is created
 - Training begins; progress prints per epoch
@@ -131,7 +132,7 @@ uv run yolomatic-predict --mode folder \
   --workers 4
 ```
 
-Prediction outputs (annotated images) are saved alongside the source images.
+Annotated images are saved under `runs/`. The command prints the exact folder.
 
 ---
 
@@ -143,7 +144,7 @@ Generate a detailed HTML evaluation report:
 uv run yolomatic-benchmark
 ```
 
-You need a COCO-format validation set (`_annotations.coco.json`). The report includes mAP, F1, per-image rankings, confidence inspection, thumbnail gallery, and UMAP scatter plots.
+Select the checkpoint, then the labelled dataset you trained on. The report includes mAP, F1, per-image rankings, confidence inspection, thumbnail gallery, and UMAP scatter plots.
 
 See [Benchmarking](../guides/benchmarking.md) for the full report walkthrough.
 

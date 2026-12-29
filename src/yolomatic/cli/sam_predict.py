@@ -1,4 +1,4 @@
-"""SAM 3.1 inference wizard — Auto, Text-prompted, and Box-prompted modes."""
+"""SAM 3 inference wizard — Auto, Text-prompted, and Box-prompted modes."""
 from __future__ import annotations
 
 import json
@@ -13,6 +13,7 @@ from rich.markup import escape
 from rich.panel import Panel
 
 from yolomatic.cli.result import CommandResult
+from yolomatic.models.sam import check_sam_model_id
 from yolomatic.utils.cli import (
     NAV_BACK,
     build_summary_panel,
@@ -36,9 +37,10 @@ from yolomatic.utils.project import is_sam_checkpoint, project_root
 _IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tiff", ".tif"}
 
 _HF_PRETRAINED = {
-    "facebook/sam3.1  (pretrained — Object Multiplex)": "facebook/sam3.1",
-    "facebook/sam3    (pretrained — base)": "facebook/sam3",
+    "facebook/sam3 (pretrained)": "facebook/sam3",
 }
+
+TEXT_MODE = "Text-prompted"
 
 _MODE_DESCRIPTIONS = {
     "Auto (segment everything)": (
@@ -48,10 +50,10 @@ _MODE_DESCRIPTIONS = {
         "[dim]Best for:[/dim]  exploratory annotation, generating pseudo-labels, "
         "quality inspection of a new dataset."
     ),
-    "Text-prompted": (
+    TEXT_MODE: (
         "[bold cyan]Text-Prompted Segmentation[/bold cyan]\n\n"
         "Provide one or more concept labels (e.g. 'vegetation, tree, shrub'). "
-        "SAM 3.1's open-vocabulary DETR detector finds all instances of those "
+        "SAM 3's open-vocabulary DETR detector finds all instances of those "
         "concepts and segments them.\n\n"
         "[dim]Best for:[/dim]  targeted extraction of specific object classes "
         "across a large image batch."
@@ -78,15 +80,15 @@ def _ensure_hf_auth() -> str | None:
         return token
 
     clear_screen()
-    print_stylized_header("SAM 3.1 — HuggingFace Authentication")
+    print_stylized_header("SAM 3 — HuggingFace Authentication")
     console.print(Panel(
         "[bold yellow]HuggingFace Authentication Required[/bold yellow]\n\n"
-        "SAM 3.1 is a [italic]gated[/italic] model. To access it you must:\n\n"
+        "SAM 3 is a [italic]gated[/italic] model. To access it you must:\n\n"
         "  [bold]1.[/bold]  Create a free account at  huggingface.co\n"
-        "  [bold]2.[/bold]  Accept Meta's terms at    huggingface.co/facebook/sam3.1\n"
+        "  [bold]2.[/bold]  Accept Meta's terms at    huggingface.co/facebook/sam3\n"
         "  [bold]3.[/bold]  Create an access token at huggingface.co/settings/tokens\n\n"
         "Then either set  [bold cyan]HF_TOKEN=hf_xxxx[/bold cyan]  in your shell "
-        "environment, or run  [bold cyan]huggingface-cli login[/bold cyan], "
+        "environment, or run  [bold cyan]hf auth login[/bold cyan], "
         "or enter the token below.",
         border_style="yellow",
         padding=(1, 2),
@@ -130,15 +132,9 @@ def _select_model(token: str) -> str | None:
     root = project_root()
     options: list[str] = list(_HF_PRETRAINED.keys())
     descriptions: dict[str, str] = {
-        "facebook/sam3.1  (pretrained — Object Multiplex)": (
-            "[bold cyan]SAM 3.1[/bold cyan]  [green]● Latest[/green]\n\n"
-            "873M parameters. Object Multiplex shared memory — 7× faster "
-            "multi-object throughput compared to SAM 3.\n\n"
-            "[dim]Downloads ~1.7 GB from HuggingFace on first use.[/dim]"
-        ),
-        "facebook/sam3    (pretrained — base)": (
+        "facebook/sam3 (pretrained)": (
             "[bold cyan]SAM 3[/bold cyan]\n\n"
-            "848M parameters. Predecessor to SAM 3.1 without Object Multiplex."
+            "848M parameters. Works in all three modes."
         ),
     }
 
@@ -158,7 +154,7 @@ def _select_model(token: str) -> str | None:
 
     options.append("Enter custom HuggingFace model ID...")
     descriptions["Enter custom HuggingFace model ID..."] = (
-        "Type any HuggingFace model ID such as 'facebook/sam3.1' "
+        "Type any HuggingFace model ID such as 'facebook/sam3' "
         "or the path to a local fine-tuned checkpoint directory."
     )
 
@@ -180,7 +176,7 @@ def _select_model(token: str) -> str | None:
     if choice == "Enter custom HuggingFace model ID...":
         raw = get_parameter_value_input(
             name="model_id",
-            current_value="facebook/sam3.1",
+            current_value="facebook/sam3",
             value_type="str",
             description="HuggingFace model ID or local path",
         )
@@ -340,7 +336,9 @@ def _masks_to_yolo_txt(
 
 
 def _class_names_for(mode: str, mode_config: object) -> dict[int, str]:
-    """Class names for COCO categories: from the detections' data.yaml in box mode."""
+    """Class names for COCO categories: the text concepts, or the detections' data.yaml in box mode."""
+    if mode == TEXT_MODE and isinstance(mode_config, list):
+        return dict(enumerate(mode_config))
     if mode.startswith("Box-prompted") and isinstance(mode_config, Path):
         import yaml
 
@@ -457,13 +455,21 @@ def _save_outputs(
 # Inference runners
 # ---------------------------------------------------------------------------
 
-def _load_model_and_processor(model_id: str, token: str):
+def _load_model_and_processor(model_id: str, token: str, mode: str) -> tuple[Any, Any, str]:
     transformers = import_sam_transformers()
+    check_sam_model_id(model_id)
     console.print(f"[dim]  Loading SAM model: {model_id}[/dim]")
-    local_path = Path(model_id)
-    load_kw: dict = {} if local_path.exists() else {"token": token}
-    model = transformers.Sam3TrackerModel.from_pretrained(model_id, **load_kw)
-    processor = transformers.Sam3TrackerProcessor.from_pretrained(model_id, **load_kw)
+    load_kw: dict = {} if Path(model_id).exists() else {"token": token}
+    if mode == TEXT_MODE:
+        # Only the detector reads text. The tracker used by the other modes, which is
+        # also what fine-tuning saves, ignores it.
+        if transformers.AutoConfig.from_pretrained(model_id, **load_kw).model_type == "sam3_tracker":
+            raise ValueError("Fine-tuned SAM checkpoints cannot read text prompts. Pick facebook/sam3 for this mode.")
+        model_class, processor_class = transformers.Sam3Model, transformers.Sam3Processor
+    else:
+        model_class, processor_class = transformers.Sam3TrackerModel, transformers.Sam3TrackerProcessor
+    model = model_class.from_pretrained(model_id, **load_kw)
+    processor = processor_class.from_pretrained(model_id, **load_kw)
     model.eval()
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model.to(device)
@@ -475,7 +481,7 @@ def _run_auto(image_path: Path, model, processor, device: str, writer: SamOutput
     generator = hf_pipeline(
         "mask-generation",
         model=model,
-        feature_extractor=processor,
+        image_processor=processor.image_processor,
         device=0 if device == "cuda" else -1,
     )
     outputs = generator(str(image_path), points_per_batch=64)
@@ -485,22 +491,21 @@ def _run_auto(image_path: Path, model, processor, device: str, writer: SamOutput
 
 
 def _run_text(image_path: Path, texts: list[str], model, processor, device: str, writer: SamOutputWriter) -> int:
+    """Find every instance of each concept; the class id is the concept's position."""
     from PIL import Image as PILImage
     img = PILImage.open(image_path).convert("RGB")
-    inputs = processor(images=img, text=texts, return_tensors="pt").to(device)
-    with torch.no_grad():
-        outputs = model(**inputs)
-    masks_tensor = processor.post_process_masks(
-        outputs.pred_masks.cpu(), inputs["original_sizes"]
-    )
-    masks = []
-    if masks_tensor:
-        m = masks_tensor[0]
-        scores = outputs.iou_scores.cpu()
-        for obj_idx in range(m.shape[0]):
-            best = int(scores[0, obj_idx].argmax()) if scores.ndim >= 3 else 0
-            masks.append(m[obj_idx, best].numpy().astype(bool))
-    _save_outputs(image_path, masks, writer, texts=texts)
+    masks: list[np.ndarray] = []
+    class_ids: list[int] = []
+    for class_id, text in enumerate(texts):
+        inputs = processor(images=img, text=text, return_tensors="pt").to(device)
+        with torch.no_grad():
+            outputs = model(**inputs)
+        found = processor.post_process_instance_segmentation(
+            outputs, threshold=0.5, mask_threshold=0.5, target_sizes=[(img.height, img.width)]
+        )[0]["masks"]
+        masks.extend(mask.cpu().numpy().astype(bool) for mask in found)
+        class_ids.extend([class_id] * len(found))
+    _save_outputs(image_path, masks, writer, texts=texts, class_ids=class_ids)
     return len(masks)
 
 
@@ -541,7 +546,7 @@ def _run_box(
     boxes, box_classes = _load_yolo_boxes_with_classes(txt_path, img_w, img_h)
     if not boxes:
         return 0
-    inputs = processor(images=img, input_boxes=[[boxes]], return_tensors="pt").to(device)
+    inputs = processor(images=img, input_boxes=[boxes], return_tensors="pt").to(device)
     with torch.no_grad():
         outputs = model(**inputs)
     masks_tensor = processor.post_process_masks(
@@ -577,7 +582,7 @@ def _run_batch(
     if not images:
         return CommandResult.failed(f"No images found in {source}.")
 
-    model, processor, device = _load_model_and_processor(model_id, token)
+    model, processor, device = _load_model_and_processor(model_id, token, mode)
     writer = SamOutputWriter(output_dir, source, _class_names_for(mode, mode_config))
     total = len(images)
     counters = {"masks": 0, "errors": 0, "done": 0}
@@ -591,7 +596,7 @@ def _run_batch(
             try:
                 if mode == "Auto (segment everything)":
                     n = _run_auto(img_path, model, processor, device, writer)
-                elif mode == "Text-prompted":
+                elif mode == TEXT_MODE:
                     assert isinstance(mode_config, list)
                     n = _run_text(img_path, mode_config, model, processor, device, writer)
                 else:
@@ -639,7 +644,7 @@ def _confirm(model_id: str, mode: str, mode_config: object, source: Path, output
         "Source": str(source),
         "Output Dir": str(output_dir),
     }
-    if mode == "Text-prompted" and isinstance(mode_config, list):
+    if mode == TEXT_MODE and isinstance(mode_config, list):
         rows["Concepts"] = ", ".join(mode_config)
     elif mode.startswith("Box-prompted") and mode_config is not None:
         rows["Detections Dir"] = str(mode_config)
@@ -668,7 +673,7 @@ def _confirm(model_id: str, mode: str, mode_config: object, source: Path, output
 
 def main() -> CommandResult:
     clear_screen()
-    print_stylized_header("SAM 3.1 Segmentation")
+    print_stylized_header("SAM 3 Segmentation")
 
     token = _ensure_hf_auth()
     if not token:
@@ -683,7 +688,7 @@ def main() -> CommandResult:
         return CommandResult.cancelled()
 
     mode_config: object = None
-    if mode == "Text-prompted":
+    if mode == TEXT_MODE:
         mode_config = _configure_text_mode()
         if mode_config is None:
             return CommandResult.cancelled()

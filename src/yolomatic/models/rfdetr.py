@@ -18,7 +18,17 @@ class RFDETRVariant:
     plus: bool = False
 
 
+# Accuracy (COCO val2017; mask mAP for "-Seg-") and T4 latency from the RF-DETR README, 2026-12-29.
 RFDETR_VARIANTS: dict[str, RFDETRVariant] = {
+    "RF-DETR-Atto": RFDETRVariant(
+        "RF-DETR-Atto", "RFDETRAtto", "detection", "A", 380, 30.5, 1.0, 7.4, "PML-1.0", True
+    ),
+    "RF-DETR-Femto": RFDETRVariant(
+        "RF-DETR-Femto", "RFDETRFemto", "detection", "F", 384, 37.8, 1.4, 7.9, "PML-1.0", True
+    ),
+    "RF-DETR-Pico": RFDETRVariant(
+        "RF-DETR-Pico", "RFDETRPico", "detection", "P", 560, 41.6, 1.7, 8.4, "PML-1.0", True
+    ),
     "RF-DETR-Nano": RFDETRVariant(
         "RF-DETR-Nano", "RFDETRNano", "detection", "N", 384, 48.4, 2.3, 30.5, "Apache-2.0"
     ),
@@ -38,22 +48,22 @@ RFDETR_VARIANTS: dict[str, RFDETRVariant] = {
         "RF-DETR-2XLarge", "RFDETR2XLarge", "detection", "2XL", 880, 60.1, 17.2, 126.9, "PML-1.0", True
     ),
     "RF-DETR-Seg-Nano": RFDETRVariant(
-        "RF-DETR-Seg-Nano", "RFDETRSegNano", "segmentation", "N", 312, None, None, None, "Apache-2.0"
+        "RF-DETR-Seg-Nano", "RFDETRSegNano", "segmentation", "N", 312, 40.3, 3.4, 33.6, "Apache-2.0"
     ),
     "RF-DETR-Seg-Small": RFDETRVariant(
-        "RF-DETR-Seg-Small", "RFDETRSegSmall", "segmentation", "S", 384, None, None, None, "Apache-2.0"
+        "RF-DETR-Seg-Small", "RFDETRSegSmall", "segmentation", "S", 384, 43.1, 4.4, 33.7, "Apache-2.0"
     ),
     "RF-DETR-Seg-Medium": RFDETRVariant(
-        "RF-DETR-Seg-Medium", "RFDETRSegMedium", "segmentation", "M", 432, None, None, None, "Apache-2.0"
+        "RF-DETR-Seg-Medium", "RFDETRSegMedium", "segmentation", "M", 432, 45.3, 5.9, 35.7, "Apache-2.0"
     ),
     "RF-DETR-Seg-Large": RFDETRVariant(
-        "RF-DETR-Seg-Large", "RFDETRSegLarge", "segmentation", "L", 504, None, None, None, "Apache-2.0"
+        "RF-DETR-Seg-Large", "RFDETRSegLarge", "segmentation", "L", 504, 47.1, 8.8, 36.2, "Apache-2.0"
     ),
     "RF-DETR-Seg-XLarge": RFDETRVariant(
-        "RF-DETR-Seg-XLarge", "RFDETRSegXLarge", "segmentation", "XL", 624, None, None, None, "Apache-2.0"
+        "RF-DETR-Seg-XLarge", "RFDETRSegXLarge", "segmentation", "XL", 624, 48.8, 13.5, 38.1, "Apache-2.0"
     ),
     "RF-DETR-Seg-2XLarge": RFDETRVariant(
-        "RF-DETR-Seg-2XLarge", "RFDETRSeg2XLarge", "segmentation", "2XL", 768, None, None, None, "Apache-2.0"
+        "RF-DETR-Seg-2XLarge", "RFDETRSeg2XLarge", "segmentation", "2XL", 768, 49.9, 21.8, 38.6, "Apache-2.0"
     ),
     # Keypoint/pose is a preview architecture (RFDETRKeypointPreview), pretrained
     # on COCO person keypoints. Training accepts COCO keypoint JSON only.
@@ -86,7 +96,9 @@ def rfdetr_table_rows(task: str | None = None) -> list[dict[str, object]]:
             {
                 "Model": variant.model,
                 "Input Size": variant.resolution,
-                "mAPval 50-95": "-" if variant.map_5095 is None else variant.map_5095,
+                "mAPmask 50-95" if variant.task == "segmentation" else "mAPval 50-95": (
+                    "-" if variant.map_5095 is None else variant.map_5095
+                ),
                 "Latency (ms)": "-" if variant.latency_ms is None else variant.latency_ms,
                 "params (M)": "-" if variant.params_m is None else variant.params_m,
                 "License": variant.license,
@@ -102,6 +114,9 @@ _SIZE_TOKENS: tuple[tuple[tuple[str, ...], str], ...] = (
     (("medium",), "Medium"),
     (("small",), "Small"),
     (("nano",), "Nano"),
+    (("pico",), "Pico"),
+    (("femto",), "Femto"),
+    (("atto",), "Atto"),
 )
 
 
@@ -114,7 +129,12 @@ def _class_from_checkpoint_args(weight_path: Path) -> str | None:
         checkpoint = torch.load(str(weight_path), map_location="cpu", weights_only=False)
     except Exception:  # noqa: BLE001 - missing torch, foreign or corrupt checkpoint
         return None
-    args = checkpoint.get("args") if isinstance(checkpoint, dict) else None
+    if not isinstance(checkpoint, dict):
+        return None
+    known = {variant.class_name: variant for variant in RFDETR_VARIANTS.values()}
+    if checkpoint.get("model_name") in known:
+        return str(checkpoint["model_name"])
+    args = checkpoint.get("args")
     if args is None:
         return None
     get = args.get if isinstance(args, dict) else (lambda key, default=None: getattr(args, key, default))
@@ -122,7 +142,12 @@ def _class_from_checkpoint_args(weight_path: Path) -> str | None:
     if resolution is None:
         return None
     task = "segmentation" if get("segmentation_head", False) else "detection"
-    matches = [v.class_name for v in RFDETR_VARIANTS.values() if v.task == task and v.resolution == int(resolution)]
+    # Atto, Femto and Pico are newer than ``model_name``, so a file without it is never one
+    # of them. Femto also shares its resolution with Nano.
+    matches = [
+        name for name, v in known.items()
+        if v.task == task and v.resolution == int(resolution) and v.size not in {"A", "F", "P"}
+    ]
     return matches[0] if len(matches) == 1 else None
 
 

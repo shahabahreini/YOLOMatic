@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import tempfile
 from collections.abc import Sequence
@@ -46,6 +47,25 @@ def is_sam_checkpoint(path: Path) -> bool:
     )
 
 
+EOMT_METADATA_FILE = "yolomatic_eomt.json"
+
+
+def read_eomt_metadata(path: Path) -> dict[str, Any] | None:
+    """Task, classes and size of a trained EoMT folder; ``None`` for anything else.
+
+    Interrupted runs only have ``checkpoint-*`` folders, whose metadata is one level up.
+    """
+    if not (path / "config.json").is_file():
+        return None
+    for folder in (path, path.parent):
+        try:
+            data = json.loads((folder / EOMT_METADATA_FILE).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        return data if isinstance(data, dict) else None
+    return None
+
+
 def find_available_weights(project_root: Path) -> list[Path]:
     discovered: dict[Path, Path] = {}
     for weight_path in project_root.glob("*.pt"):
@@ -58,7 +78,9 @@ def find_available_weights(project_root: Path) -> list[Path]:
         for weight_path in runs_dir.glob("**/weights/*.pt"):
             discovered[weight_path.resolve()] = weight_path
         for weight_path in runs_dir.glob("**/*.pth"):
-            discovered[weight_path.resolve()] = weight_path
+            # Hugging Face Trainer (SAM, EoMT) saves its random state beside the model.
+            if not weight_path.name.startswith("rng_state"):
+                discovered[weight_path.resolve()] = weight_path
 
     # SAM fine-tuned checkpoints (HuggingFace Trainer output dirs)
     sam_runs_dir = project_root / "runs" / "sam3.1"
@@ -66,6 +88,13 @@ def find_available_weights(project_root: Path) -> list[Path]:
         for ckpt_dir in sam_runs_dir.rglob("checkpoint-*"):
             if ckpt_dir.is_dir() and (ckpt_dir / "config.json").exists():
                 discovered[ckpt_dir.resolve()] = ckpt_dir
+
+    # EoMT models are folders; offer the best one, or the checkpoints of an unfinished run.
+    for metadata_file in (runs_dir / "eomt").glob(f"*/{EOMT_METADATA_FILE}"):
+        run_dir = metadata_file.parent
+        for folder in [run_dir / "best"] if (run_dir / "best").is_dir() else run_dir.glob("checkpoint-*"):
+            if read_eomt_metadata(folder) is not None:
+                discovered[folder.resolve()] = folder
 
     return sorted(
         discovered.values(),
@@ -107,13 +136,16 @@ def find_finetune_candidates(project_root: Path) -> list[FineTuneCandidate]:
     for weight_path in find_available_weights(project_root):
         if is_yolo_nas_source(weight_path):
             continue
+        eomt = read_eomt_metadata(weight_path)
         candidates.append(
             FineTuneCandidate(
                 source=format_weight_label(project_root, weight_path),
                 display_name=format_weight_label(project_root, weight_path),
                 kind="local",
                 task=(
-                    "segmentation"
+                    str(eomt["task"])
+                    if eomt
+                    else "segmentation"
                     if is_rfdetr_source(weight_path) and "seg" in str(weight_path).lower()
                     else "segmentation"
                     if is_detectron2_source(weight_path) and ("seg" in str(weight_path).lower() or "mask_rcnn" in str(weight_path).lower())
@@ -179,6 +211,13 @@ def format_size(size_in_bytes: int | float) -> str:
             return f"{size:.2f} {unit}"
         size /= 1024
     return f"{size:.2f} PB"
+
+
+# Shown wherever a wizard finds no dataset.
+LABELLING_HINT = (
+    "[dim]No labels yet? We recommend ZenLabel, a desktop annotation app that exports YOLO and "
+    "COCO datasets: https://superzenic.com/products/zenlabel[/dim]"
+)
 
 
 def list_dataset_directories(

@@ -59,7 +59,7 @@ YOLO_TRAINING_PARAMETERS: list[ParameterDefinition] = [
         default="0",
         value_type="str",
         description="Computation hardware",
-        help_text="Where the heavy math happens. '0' is your first GPU. 'cpu' is much slower but works on any machine. 'mps' is for Mac (M1/M2/M3).\n\n[bold yellow]Practice:[/bold yellow] Use '0' if you have an NVIDIA GPU. Use 'mps' on Mac. Only use 'cpu' as a last resort for debugging.",
+        help_text="Where the heavy math happens. '0' is your first GPU. 'cpu' is much slower but works on any machine. 'mps' is for Apple Silicon Macs.\n\n[bold yellow]Practice:[/bold yellow] Use '0' if you have an NVIDIA GPU. Use 'mps' on Mac. Only use 'cpu' as a last resort for debugging.",
         allowed_values=[
             "0",
             "0,1",
@@ -889,9 +889,8 @@ YOLO_TRAINING_PARAMETERS.extend(
                 "coreml",
                 "saved_model",
                 "pb",
-                "tflite",
+                "litert",
                 "edgetpu",
-                "tfjs",
                 "paddle",
                 "mnn",
                 "ncnn",
@@ -939,7 +938,7 @@ YOLO_TRAINING_PARAMETERS.extend(
             default=True,
             value_type="bool",
             description="Simplify ONNX Graph",
-            help_text="Optimizes the ONNX graph structure by folding constants, removing redundant operations, and fusing constant nodes using 'onnx-simplifier'. Highly recommended for ONNX exports to ensure optimal speed, smaller files, and better compatibility with inference engines.",
+            help_text="Optimizes the ONNX graph structure by folding constants, removing redundant operations, and fusing constant nodes using 'onnxslim'. Highly recommended for ONNX exports to ensure optimal speed, smaller files, and better compatibility with inference engines.",
             affects="Fuses redundant graph operations, improving ONNX/TensorRT deployment stability and speed.",
             config_section="export",
         ),
@@ -958,21 +957,11 @@ YOLO_TRAINING_PARAMETERS.extend(
         ParameterDefinition(
             name="optimize",
             category="export",
-            default=True,
-            value_type="bool",
-            description="Runtime Optimizations",
-            help_text="Enables target-specific compiler optimization passes. For TorchScript, this applies mobile JIT optimizations for mobile deployment (Lite Interpreter). For other backends, it can enable higher level compiler optimizations.",
-            affects="Invokes additional optimization passes depending on the target export format.",
-            config_section="export",
-        ),
-        ParameterDefinition(
-            name="keras",
-            category="export",
             default=False,
             value_type="bool",
-            description="Use Keras Layers",
-            help_text="Forces TensorFlow SavedModel exports to use Keras-compatible layers. Enable this if you plan to import the model back into a Keras training/inference pipeline. Leave disabled for standard deployment in TensorFlow Serving.",
-            affects="Changes internal TF SavedModel node structures to match the Keras framework format.",
+            description="Runtime Optimizations",
+            help_text="Asks the TensorRT or DEEPX compiler for a slower build that runs faster. Other formats do not support it.",
+            affects="Invokes additional optimization passes depending on the target export format.",
             config_section="export",
         ),
         ParameterDefinition(
@@ -983,16 +972,6 @@ YOLO_TRAINING_PARAMETERS.extend(
             description="Include NMS in Graph",
             help_text="Embeds Non-Maximum Suppression (NMS) directly into the exported model graph (supported by CoreML, TensorRT, etc.). When enabled, the model returns filtered bounding box detections directly. When disabled, raw network outputs are returned, requiring client-side NMS.",
             affects="Moves bounding box filtering from client application code into the model itself.",
-            config_section="export",
-        ),
-        ParameterDefinition(
-            name="end2end",
-            category="export",
-            default=None,
-            value_type="optional_bool",
-            description="End-to-End Export",
-            help_text="Enables end-to-end export where supported. If enabled, the model exports with both image pre-processing (scaling, normalization) and post-processing (NMS, box conversion) embedded in the computational graph.",
-            affects="Embeds both pre-processing and post-processing steps directly inside the exported graph.",
             config_section="export",
         ),
         ParameterDefinition(
@@ -1217,13 +1196,12 @@ YOLO_PARAMETER_OPTION_DESCRIPTIONS = {
         "coreml": "Apple Core ML deployment.",
         "saved_model": "TensorFlow SavedModel export.",
         "pb": "TensorFlow GraphDef export.",
-        "tflite": "TensorFlow Lite export.",
-        "edgetpu": "TensorFlow Lite Edge TPU export.",
-        "tfjs": "TensorFlow.js browser/server export.",
+        "litert": "Google LiteRT (formerly TensorFlow Lite) export.",
+        "edgetpu": "Google Coral Edge TPU export.",
         "paddle": "PaddlePaddle export.",
         "mnn": "MNN mobile/edge export.",
         "ncnn": "NCNN mobile/edge export.",
-        "imx": "NXP i.MX deployment export.",
+        "imx": "Sony IMX500 deployment export.",
         "rknn": "Rockchip RKNN deployment export.",
         "executorch": "ExecuTorch deployment export.",
         "axelera": "Axelera AI deployment export.",
@@ -1248,17 +1226,9 @@ YOLO_PARAMETER_OPTION_DESCRIPTIONS = {
         "True": "Embed NMS. Model outputs final, filtered detections directly.",
         "False": "Exclude NMS. Model outputs raw tensors; post-processing must be done in client code.",
     },
-    "keras": {
-        "True": "Use Keras wrappers. Best for integration into Keras-based Python pipelines.",
-        "False": "Use standard raw TensorFlow graph structures.",
-    },
     "optimize": {
-        "True": "Enable backend-specific compilation/mobile optimizations.",
-        "False": "Disable extra optimizations, exporting the graph in its standard form.",
-    },
-    "end2end": {
-        "True": "Embed both pre-processing and post-processing steps directly inside the exported graph.",
-        "False": "Disable end-to-end embedding. Output raw model outputs.",
+        "True": "Slower TensorRT or DEEPX build, faster inference.",
+        "False": "Standard build.",
     },
     "split": {
         "train": "Evaluate on the training split. Useful only for diagnostics.",
@@ -1782,6 +1752,186 @@ DETECTRON2_TRAINING_PARAMETERS: list[ParameterDefinition] = [
 # Task-specific parameter name groups used for filtering.
 _YOLO_SEG_ONLY = {"overlap_mask", "mask_ratio"}
 _YOLO_POSE_ONLY = {"pose", "kobj"}
+# ---------------------------------------------------------------------------
+# EoMT training parameters, consumed by trainers/eomt_trainer.py
+# ---------------------------------------------------------------------------
+EOMT_TRAINING_PARAMETERS: list[ParameterDefinition] = [
+    ParameterDefinition(
+        name="epochs",
+        category="core",
+        default=30,
+        value_type="int",
+        description="Training epochs",
+        help_text="Passes over the training images. 30 suits small datasets; large ones need fewer.",
+        min_value=1,
+        max_value=1000,
+    ),
+    ParameterDefinition(
+        name="batch_size",
+        category="core",
+        default=1,
+        value_type="int",
+        description="Images per step",
+        help_text="Images held in memory at once. Raise it only if memory allows.",
+        min_value=1,
+        max_value=64,
+    ),
+    ParameterDefinition(
+        name="grad_accum_steps",
+        category="core",
+        default=4,
+        value_type="int",
+        description="Gradient accumulation",
+        help_text="Steps averaged before each update. Effective batch = batch_size x grad_accum_steps, at no extra memory.",
+        min_value=1,
+        max_value=256,
+    ),
+    ParameterDefinition(
+        name="input_size",
+        category="core",
+        default=640,
+        value_type="int",
+        description="Square input size (pixels)",
+        help_text="Longest side after resizing. Must be a multiple of 16. Memory grows steeply with size.",
+        min_value=64,
+        max_value=2048,
+    ),
+    ParameterDefinition(
+        name="strategy",
+        category="core",
+        default="last_blocks",
+        value_type="str",
+        description="What to train",
+        help_text="last_blocks trains the final 4 blocks and the heads. full trains the whole ViT-L and needs far more memory.",
+        allowed_values=["last_blocks", "full"],
+    ),
+    ParameterDefinition(
+        name="learning_rate",
+        category="optimizer",
+        default=0.0001,
+        value_type="float",
+        description="Base learning rate",
+        help_text="AdamW rate for the heads and the last 4 blocks. Lower it if the loss is unstable.",
+        min_value=1.0e-7,
+        max_value=1.0,
+    ),
+    ParameterDefinition(
+        name="backbone_lr_mult",
+        category="optimizer",
+        default=0.1,
+        value_type="float",
+        description="Early-block rate multiplier",
+        help_text="Multiplies learning_rate for the earlier blocks. Only used by the full strategy.",
+        min_value=0.0,
+        max_value=1.0,
+    ),
+    ParameterDefinition(
+        name="weight_decay",
+        category="optimizer",
+        default=0.05,
+        value_type="float",
+        description="Weight decay",
+        help_text="AdamW weight decay.",
+        min_value=0.0,
+        max_value=1.0,
+    ),
+    ParameterDefinition(
+        name="warmup_ratio",
+        category="optimizer",
+        default=0.05,
+        value_type="float",
+        description="Warmup share",
+        help_text="Share of all steps spent ramping the learning rate up.",
+        min_value=0.0,
+        max_value=0.5,
+    ),
+    ParameterDefinition(
+        name="max_grad_norm",
+        category="optimizer",
+        default=1.0,
+        value_type="float",
+        description="Gradient clipping",
+        help_text="Largest gradient norm allowed per update.",
+        min_value=0.0,
+        max_value=100.0,
+    ),
+    ParameterDefinition(
+        name="flip_prob",
+        category="augmentation",
+        default=0.5,
+        value_type="float",
+        description="Horizontal flip chance",
+        help_text="Set to 0 when left and right have different meanings.",
+        min_value=0.0,
+        max_value=1.0,
+    ),
+    ParameterDefinition(
+        name="scale_min",
+        category="augmentation",
+        default=0.5,
+        value_type="float",
+        description="Smallest random scale",
+        help_text="Lower bound of the random resize. Set both bounds to 1 to disable it.",
+        min_value=0.1,
+        max_value=4.0,
+    ),
+    ParameterDefinition(
+        name="scale_max",
+        category="augmentation",
+        default=1.5,
+        value_type="float",
+        description="Largest random scale",
+        help_text="Upper bound of the random resize. Values above 1 crop into the image.",
+        min_value=0.1,
+        max_value=4.0,
+    ),
+    ParameterDefinition(
+        name="amp",
+        category="hardware",
+        default=True,
+        value_type="bool",
+        description="Mixed precision",
+        help_text="16-bit training on CUDA. Ignored on other devices.",
+    ),
+    ParameterDefinition(
+        name="workers",
+        category="hardware",
+        default=4,
+        value_type="int",
+        description="Data loader workers",
+        help_text="Background processes that load images.",
+        min_value=0,
+        max_value=64,
+    ),
+    ParameterDefinition(
+        name="device",
+        category="hardware",
+        default="cuda",
+        value_type="str",
+        description="Device",
+        help_text="cuda, mps or cpu.",
+    ),
+    ParameterDefinition(
+        name="seed",
+        category="advanced",
+        default=42,
+        value_type="int",
+        description="Random seed",
+        help_text="Fixes shuffling and augmentation.",
+        min_value=0,
+        max_value=2147483647,
+    ),
+    ParameterDefinition(
+        name="output_dir",
+        category="output",
+        default="runs/eomt",
+        value_type="str",
+        description="Output folder",
+        help_text="Predict and Fine-Tune look for trained models under runs/eomt.",
+    ),
+]
+
+
 # Parameters Ultralytics never reads on the semantic-segmentation path. The
 # SemanticSegment head emits dense logits and SemanticSegmentationLoss is a fixed
 # BCE/CE + Dice + 0.4*aux combination, so the detection/pose/instance-mask loss
@@ -1856,7 +2006,7 @@ def parameters_for(family: str | None, task: str | None) -> list[ParameterDefini
     """Return the task-filtered parameter catalog for a model family.
 
     ``family`` is the model-family key (``yolo``/``yolov11``/..., ``rfdetr``,
-    ``rfdetr-seg``, ``rfdetr-pose``, ``detectron2``, ``detectron2-seg``) or a
+    ``rfdetr-seg``, ``rfdetr-pose``, ``detectron2``, ``detectron2-seg``, ``eomt``) or a
     model name; ``task`` is ``detection``/``segmentation``/``pose``.
     """
     fam = (family or "").strip().lower()
@@ -1864,4 +2014,6 @@ def parameters_for(family: str | None, task: str | None) -> list[ParameterDefini
         return _filter_rfdetr_parameters(task)
     if fam.startswith("detectron2"):
         return list(DETECTRON2_TRAINING_PARAMETERS)
+    if fam.startswith("eomt"):
+        return list(EOMT_TRAINING_PARAMETERS)
     return _filter_yolo_parameters(task)

@@ -1,30 +1,24 @@
 ---
-title: "SAM 3.1 segmentation and fine-tuning"
-description: "Use YOLOmatic for SAM 3.1 open-vocabulary segmentation — auto, text-prompted, box-prompted modes — and COCO-format mask decoder fine-tuning."
+title: "SAM 3 segmentation and fine-tuning"
+description: "Use YOLOmatic for SAM 3 open-vocabulary segmentation — auto, text-prompted, box-prompted modes — and COCO-format mask decoder fine-tuning."
 ---
 
-# SAM 3.1
+# SAM 3
 
-YOLOmatic supports SAM 3 and SAM 3.1 (Segment Anything Model) through HuggingFace. SAM enables open-vocabulary segmentation — segment any object by concept, without predefined class lists.
+YOLOmatic runs and fine-tunes Meta's SAM 3 (`facebook/sam3`) through HuggingFace. SAM can segment any object you name, without a predefined class list. Install the `sam` extra to use it.
 
----
-
-## SAM 3 vs SAM 3.1
-
-| Model | HuggingFace ID | Description |
-|---|---|---|
-| SAM 3 | `facebook/sam3` | Base model |
-| SAM 3.1 | `facebook/sam3.1` | Adds **Object Multiplex** — 7× faster throughput when segmenting multiple objects simultaneously |
-
-For most use cases, prefer SAM 3.1.
+!!! note "SAM 3.1"
+    `facebook/sam3.1` is not offered. Meta publishes its weights only for its own
+    code, not in a format Transformers can load. If an older config names it, change
+    `base_model` to `facebook/sam3`.
 
 ---
 
 ## Authentication
 
-SAM 3 and SAM 3.1 are gated models on HuggingFace. You must:
+SAM 3 is a gated model on HuggingFace. You must:
 
-1. Accept Meta's terms at [huggingface.co/facebook/sam3.1](https://huggingface.co/facebook/sam3.1)
+1. Accept Meta's terms at [huggingface.co/facebook/sam3](https://huggingface.co/facebook/sam3)
 2. Set a HuggingFace token in your environment
 
 ### Setting the HuggingFace Token
@@ -44,7 +38,7 @@ export HF_TOKEN=hf_your_token_here
 **Option 2 — HuggingFace CLI:**
 
 ```sh
-uv run huggingface-cli login
+uv run hf auth login
 ```
 
 This writes the token to `~/.cache/huggingface/token` and is picked up automatically.
@@ -78,13 +72,12 @@ Auto mode runs SAM's mask generation pipeline, which proposals masks at multiple
 
 ### Text-Prompted Segmentation
 
-Provide a text description to segment specific object types:
+Enter one or more concepts, separated by commas, for example `cat, red car`. Every
+object that matches a concept gets a mask, and each concept becomes a class in the
+output files.
 
-```
-Prompt: "cat"
-Prompt: "red car in the background"
-Prompt: "all people"
-```
+This mode needs `facebook/sam3` itself. Checkpoints you fine-tuned in YOLOmatic
+cannot read text.
 
 Useful for:
 
@@ -109,14 +102,14 @@ SAM inference produces:
 | Output | Format |
 |---|---|
 | Overlay images | PNG with masks rendered over the input |
-| COCO JSON annotations | `_annotations.coco.json` |
+| COCO JSON annotations | `annotations.coco.json` |
 | YOLO segmentation labels | `.txt` files with normalized polygon coordinates |
 
 ---
 
-## Fine-Tuning SAM 3.1
+## Fine-Tuning SAM 3
 
-YOLOmatic supports fine-tuning the SAM 3.1 mask decoder on custom COCO-format mask datasets.
+YOLOmatic supports fine-tuning the SAM 3 mask decoder on custom COCO-format mask datasets.
 
 ### Why Fine-Tune?
 
@@ -147,11 +140,10 @@ datasets/my_dataset/
 ### Fine-Tuning Workflow
 
 1. Run `uv run yolomatic` and select **Configure Model**
-2. Choose **SAM 3.1** as the model family
-3. Select a base model (`facebook/sam3.1` or `facebook/sam3`)
-4. Select your COCO-format dataset
-5. Configure fine-tuning strategy (decoder-only recommended)
-6. Save the config and run `uv run yolomatic-train`
+2. Choose **SAM 3** as the model family
+3. Select your COCO-format dataset
+4. Configure fine-tuning strategy (decoder-only recommended)
+5. Save the config and run `uv run yolomatic-train`
 
 The trainer uses the HuggingFace Trainer API and saves artifacts under the configured run directory.
 
@@ -159,10 +151,10 @@ The trainer uses the HuggingFace Trainer API and saves artifacts under the confi
 
 | Configuration | VRAM Needed |
 |---|---|
-| SAM 3.1 inference (CPU fallback) | No GPU required |
-| SAM 3.1 inference (GPU) | ~4 GB |
-| SAM 3.1 fine-tuning (decoder only) | ~8 GB |
-| SAM 3.1 fine-tuning (full model) | ~24 GB |
+| SAM 3 inference (CPU fallback) | No GPU required |
+| SAM 3 inference (GPU) | ~4 GB |
+| SAM 3 fine-tuning (decoder only) | ~8 GB |
+| SAM 3 fine-tuning (full model) | ~24 GB |
 
 If you exceed VRAM, reduce batch size or use CPU fallback for inference.
 
@@ -172,9 +164,9 @@ If you exceed VRAM, reduce batch size or use CPU fallback for inference.
 
 | Issue | Solution |
 |---|---|
-| `HF token required` or 401 error | Set `HF_TOKEN` env var or run `huggingface-cli login` |
-| `Model download fails` | Accept Meta's terms at [huggingface.co/facebook/sam3.1](https://huggingface.co/facebook/sam3.1) |
-| `Out of memory` during inference | SAM 3.1 needs ~4 GB VRAM; use CPU fallback |
+| `HF token required` or 401 error | Set `HF_TOKEN` env var or run `hf auth login` |
+| `Model download fails` | Accept Meta's terms at [huggingface.co/facebook/sam3](https://huggingface.co/facebook/sam3) |
+| `Out of memory` during inference | SAM 3 needs ~4 GB VRAM; use CPU fallback |
 | `Out of memory` during fine-tuning | Reduce batch size; use decoder-only fine-tuning strategy |
 | Text prompts produce empty masks | Rephrase the prompt; try more specific terms |
 

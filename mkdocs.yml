@@ -1,5 +1,5 @@
 site_name: YOLOmatic
-site_description: Terminal app to configure, train, benchmark and export YOLO26, YOLOv12, YOLO11, RF-DETR, SAM 3.1 and Detectron2 detection, segmentation and pose models.
+site_description: Terminal app to configure, train, benchmark and export YOLO26, YOLOv12, YOLO11, RF-DETR, EoMT, SAM 3 and Detectron2 detection, segmentation and pose models.
 site_author: Shahab Bahreini Jangjoo
 site_url: https://shahabahreini.github.io/YOLOMatic/
 repo_url: https://github.com/shahabahreini/YOLOMatic
@@ -78,7 +78,7 @@ extra:
     - icon: fontawesome/brands/github
       link: https://github.com/shahabahreini/YOLOMatic
   generator: false
-  home_title: "YOLOmatic: YOLO, RF-DETR and SAM 3.1 training in the terminal"
+  home_title: "YOLOmatic: YOLO, RF-DETR and SAM 3 training in the terminal"
 
 extra_css:
   - assets/stylesheets/extra.css
@@ -94,7 +94,8 @@ nav:
       - Models: guides/models.md
       - YOLO: guides/yolo.md
       - RF-DETR: guides/rf-detr.md
-      - SAM 3.1: guides/sam.md
+      - EoMT (DINOv3): guides/eomt.md
+      - SAM 3: guides/sam.md
       - Augmentation: guides/augmentation.md
       - Benchmarking: guides/benchmarking.md
       - Export & Deployment: guides/export.md
