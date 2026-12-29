@@ -137,8 +137,13 @@ sam = [
   "transformers>=5.8,<6",
   "accelerate>=0.26",
 ]
+# EoMT (DINOv3 ViT-L) instance and semantic segmentation.
+eomt = [
+  "transformers>=5.8,<6",
+  "accelerate>=0.26",
+]
 all = [
-  "yolomatic[export,tensorrt,clearml,viz,sam]",
+  "yolomatic[export,tensorrt,clearml,viz,sam,eomt]",
 ]
 docs = [
   "mkdocs>=1.6",

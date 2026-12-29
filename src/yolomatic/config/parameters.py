@@ -1782,6 +1782,186 @@ DETECTRON2_TRAINING_PARAMETERS: list[ParameterDefinition] = [
 # Task-specific parameter name groups used for filtering.
 _YOLO_SEG_ONLY = {"overlap_mask", "mask_ratio"}
 _YOLO_POSE_ONLY = {"pose", "kobj"}
+# ---------------------------------------------------------------------------
+# EoMT training parameters, consumed by trainers/eomt_trainer.py
+# ---------------------------------------------------------------------------
+EOMT_TRAINING_PARAMETERS: list[ParameterDefinition] = [
+    ParameterDefinition(
+        name="epochs",
+        category="core",
+        default=30,
+        value_type="int",
+        description="Training epochs",
+        help_text="Passes over the training images. 30 suits small datasets; large ones need fewer.",
+        min_value=1,
+        max_value=1000,
+    ),
+    ParameterDefinition(
+        name="batch_size",
+        category="core",
+        default=1,
+        value_type="int",
+        description="Images per step",
+        help_text="Images held in memory at once. Raise it only if memory allows.",
+        min_value=1,
+        max_value=64,
+    ),
+    ParameterDefinition(
+        name="grad_accum_steps",
+        category="core",
+        default=4,
+        value_type="int",
+        description="Gradient accumulation",
+        help_text="Steps averaged before each update. Effective batch = batch_size x grad_accum_steps, at no extra memory.",
+        min_value=1,
+        max_value=256,
+    ),
+    ParameterDefinition(
+        name="input_size",
+        category="core",
+        default=640,
+        value_type="int",
+        description="Square input size (pixels)",
+        help_text="Longest side after resizing. Must be a multiple of 16. Memory grows steeply with size.",
+        min_value=64,
+        max_value=2048,
+    ),
+    ParameterDefinition(
+        name="strategy",
+        category="core",
+        default="last_blocks",
+        value_type="str",
+        description="What to train",
+        help_text="last_blocks trains the final 4 blocks and the heads. full trains the whole ViT-L and needs far more memory.",
+        allowed_values=["last_blocks", "full"],
+    ),
+    ParameterDefinition(
+        name="learning_rate",
+        category="optimizer",
+        default=0.0001,
+        value_type="float",
+        description="Base learning rate",
+        help_text="AdamW rate for the heads and the last 4 blocks. Lower it if the loss is unstable.",
+        min_value=1.0e-7,
+        max_value=1.0,
+    ),
+    ParameterDefinition(
+        name="backbone_lr_mult",
+        category="optimizer",
+        default=0.1,
+        value_type="float",
+        description="Early-block rate multiplier",
+        help_text="Multiplies learning_rate for the earlier blocks. Only used by the full strategy.",
+        min_value=0.0,
+        max_value=1.0,
+    ),
+    ParameterDefinition(
+        name="weight_decay",
+        category="optimizer",
+        default=0.05,
+        value_type="float",
+        description="Weight decay",
+        help_text="AdamW weight decay.",
+        min_value=0.0,
+        max_value=1.0,
+    ),
+    ParameterDefinition(
+        name="warmup_ratio",
+        category="optimizer",
+        default=0.05,
+        value_type="float",
+        description="Warmup share",
+        help_text="Share of all steps spent ramping the learning rate up.",
+        min_value=0.0,
+        max_value=0.5,
+    ),
+    ParameterDefinition(
+        name="max_grad_norm",
+        category="optimizer",
+        default=1.0,
+        value_type="float",
+        description="Gradient clipping",
+        help_text="Largest gradient norm allowed per update.",
+        min_value=0.0,
+        max_value=100.0,
+    ),
+    ParameterDefinition(
+        name="flip_prob",
+        category="augmentation",
+        default=0.5,
+        value_type="float",
+        description="Horizontal flip chance",
+        help_text="Set to 0 when left and right have different meanings.",
+        min_value=0.0,
+        max_value=1.0,
+    ),
+    ParameterDefinition(
+        name="scale_min",
+        category="augmentation",
+        default=0.5,
+        value_type="float",
+        description="Smallest random scale",
+        help_text="Lower bound of the random resize. Set both bounds to 1 to disable it.",
+        min_value=0.1,
+        max_value=4.0,
+    ),
+    ParameterDefinition(
+        name="scale_max",
+        category="augmentation",
+        default=1.5,
+        value_type="float",
+        description="Largest random scale",
+        help_text="Upper bound of the random resize. Values above 1 crop into the image.",
+        min_value=0.1,
+        max_value=4.0,
+    ),
+    ParameterDefinition(
+        name="amp",
+        category="hardware",
+        default=True,
+        value_type="bool",
+        description="Mixed precision",
+        help_text="16-bit training on CUDA. Ignored on other devices.",
+    ),
+    ParameterDefinition(
+        name="workers",
+        category="hardware",
+        default=4,
+        value_type="int",
+        description="Data loader workers",
+        help_text="Background processes that load images.",
+        min_value=0,
+        max_value=64,
+    ),
+    ParameterDefinition(
+        name="device",
+        category="hardware",
+        default="cuda",
+        value_type="str",
+        description="Device",
+        help_text="cuda, mps or cpu.",
+    ),
+    ParameterDefinition(
+        name="seed",
+        category="advanced",
+        default=42,
+        value_type="int",
+        description="Random seed",
+        help_text="Fixes shuffling and augmentation.",
+        min_value=0,
+        max_value=2147483647,
+    ),
+    ParameterDefinition(
+        name="output_dir",
+        category="output",
+        default="runs/eomt",
+        value_type="str",
+        description="Output folder",
+        help_text="Predict and Fine-Tune look for trained models under runs/eomt.",
+    ),
+]
+
+
 # Parameters Ultralytics never reads on the semantic-segmentation path. The
 # SemanticSegment head emits dense logits and SemanticSegmentationLoss is a fixed
 # BCE/CE + Dice + 0.4*aux combination, so the detection/pose/instance-mask loss
@@ -1856,7 +2036,7 @@ def parameters_for(family: str | None, task: str | None) -> list[ParameterDefini
     """Return the task-filtered parameter catalog for a model family.
 
     ``family`` is the model-family key (``yolo``/``yolov11``/..., ``rfdetr``,
-    ``rfdetr-seg``, ``rfdetr-pose``, ``detectron2``, ``detectron2-seg``) or a
+    ``rfdetr-seg``, ``rfdetr-pose``, ``detectron2``, ``detectron2-seg``, ``eomt``) or a
     model name; ``task`` is ``detection``/``segmentation``/``pose``.
     """
     fam = (family or "").strip().lower()
@@ -1864,4 +2044,6 @@ def parameters_for(family: str | None, task: str | None) -> list[ParameterDefini
         return _filter_rfdetr_parameters(task)
     if fam.startswith("detectron2"):
         return list(DETECTRON2_TRAINING_PARAMETERS)
+    if fam.startswith("eomt"):
+        return list(EOMT_TRAINING_PARAMETERS)
     return _filter_yolo_parameters(task)

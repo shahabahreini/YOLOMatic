@@ -45,6 +45,7 @@ from yolomatic.utils.project import (
     find_available_weights,
     format_weight_label,
     project_root,
+    read_eomt_metadata,
     render_weight_rows,
 )
 
@@ -77,7 +78,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--weight",
-        help="Path to a .pt weight file. If omitted, an interactive selector is shown.",
+        help="Path to a .pt or .pth file, or a trained EoMT folder. If omitted, an interactive selector is shown.",
     )
     parser.add_argument(
         "--source",
@@ -127,9 +128,14 @@ def resolve_weight(
     requested_path = Path(requested_weight).expanduser()
     if not requested_path.is_absolute():
         requested_path = project_root / requested_path
-    if not requested_path.exists() or requested_path.suffix.lower() not in {".pt", ".pth"}:
+    supported = requested_path.suffix.lower() in {".pt", ".pth"} or is_eomt_weight(requested_path)
+    if not requested_path.exists() or not supported:
         raise FileNotFoundError(f"Weight file not found: {requested_path}")
     return requested_path.resolve()
+
+
+def is_eomt_weight(weight_path: Path) -> bool:
+    return read_eomt_metadata(weight_path) is not None
 
 
 def is_rfdetr_weight(weight_path: Path) -> bool:
@@ -316,14 +322,40 @@ def render_weight_table(project_root: Path, available_weights: Sequence[Path]) -
 def render_prediction_summary(weight_path: Path, mode: str, source_path: Path) -> None:
     fields = {
         "Weight": weight_path,
-        "Model Family": "Detectron2" if is_detectron2_weight(weight_path) else "RF-DETR" if is_rfdetr_weight(weight_path) else "Ultralytics YOLO",
+        "Model Family": "EoMT" if is_eomt_weight(weight_path) else "Detectron2" if is_detectron2_weight(weight_path) else "RF-DETR" if is_rfdetr_weight(weight_path) else "Ultralytics YOLO",
         "Mode": MODE_LABELS[mode],
         "Source": source_path,
     }
     render_summary_panel("Prediction Summary", fields)
 
 
+def run_eomt_prediction(weight_path: Path, image_paths: Sequence[Path], conf: float) -> list[BatchPredictionResult]:
+    """Predict with one loaded EoMT model and one output folder for all images."""
+    from yolomatic.trainers.common import timestamp_for_run, unique_run_dir
+    from yolomatic.trainers.eomt_trainer import EoMTPredictor
+
+    predictor = EoMTPredictor(weight_path)
+    output_dir = unique_run_dir(Path("runs") / "predict" / "eomt", timestamp_for_run())
+    results: list[BatchPredictionResult] = []
+    with make_prediction_progress() as progress:
+        task_id = progress.add_task("Predicting images", total=len(image_paths), current="Starting")
+        for image_path in image_paths:
+            progress.update(task_id, current=image_path.name)
+            try:
+                predictor.save_prediction(image_path, output_dir, conf)
+                results.append(BatchPredictionResult(image_path=image_path, output_dir=output_dir))
+            except Exception as error:  # noqa: BLE001 - per-image failure is reported
+                results.append(BatchPredictionResult(image_path=image_path, output_dir=None, error=str(error)))
+            progress.advance(task_id)
+    return results
+
+
 def run_prediction(weight_path: Path, source_path: Path, conf: float) -> Path | None:
+    if is_eomt_weight(weight_path):
+        result = run_eomt_prediction(weight_path, [source_path], conf)[0]
+        if result.error:
+            raise RuntimeError(result.error)
+        return result.output_dir
     if is_detectron2_weight(weight_path):
         return run_detectron2_prediction(weight_path, source_path, conf)
     if is_rfdetr_weight(weight_path):
@@ -567,6 +599,9 @@ def run_folder_prediction(
     if not image_paths:
         raise ValueError("No supported image files found in the selected folder.")
 
+    if is_eomt_weight(weight_path):
+        return run_eomt_prediction(weight_path, image_paths, conf)
+
     if is_detectron2_weight(weight_path):
         # Detectron2 runs in-process (one model, sequential images); it used to
         # be loaded as YOLO (workers=1) or as RF-DETR (workers>1).
@@ -643,7 +678,7 @@ def main() -> CommandResult:
     available_weights = find_available_weights(root)
     if not available_weights:
         return CommandResult.failed(
-            "No .pt weights were found in the project root or runs directory.",
+            "No trained weights were found in the project root or runs directory.",
             hint="Train a model first or pass a valid weights path with --weight.",
         )
 

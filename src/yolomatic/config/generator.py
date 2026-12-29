@@ -20,6 +20,7 @@ from yolomatic.datasets import (
 from yolomatic.datasets.cache import is_dataset_runtime_cache
 from yolomatic.models.data import model_data_dict
 from yolomatic.models.detectron2 import get_detectron2_variant
+from yolomatic.models.eomt import EOMT_FAMILY, get_eomt_variant
 from yolomatic.models.rfdetr import get_rfdetr_variant
 from yolomatic.utils.ml_dependencies import MLDependencyError, import_torch
 from yolomatic.utils.project import resolve_split_paths
@@ -1144,6 +1145,54 @@ class Detectron2ConfigGenerator(BaseConfigGenerator):
                 "weights_url": variant.weights_url,
             },
             "training": training,
+            "export": {"enabled": False},
+            "roboflow": snapshot_roboflow_settings(integration_settings),
+        }
+
+
+class EoMTConfigGenerator(BaseConfigGenerator):
+    """Generates YAML training config for EoMT (DINOv3 ViT-L)."""
+
+    def generate_config(
+        self,
+        model_choice: str,
+        finetune_source: str | None = None,
+        finetune_strategy: str | None = None,
+    ) -> dict[str, Any]:
+        self.extract_dataset_info()
+        variant = get_eomt_variant(model_choice)
+        integration_settings = load_settings()
+        return {
+            "settings": {
+                "model_family": EOMT_FAMILY,
+                "model_type": model_choice,
+                "dataset": self.dataset_path.name,
+                "task": variant.task,
+                "auto_download_pretrained": finetune_source is None,
+            },
+            "clearml": snapshot_clearml_settings(integration_settings, "EoMT", model_choice),
+            "dataset": self._prepared_dataset_config(EOMT_FAMILY, variant.task),
+            "model": {"base_model": finetune_source or variant.hf_model_id},
+            "training": {
+                "epochs": 12 if finetune_strategy == "short_adaptation" else 30,
+                "batch_size": 1,
+                "grad_accum_steps": 4,
+                "input_size": variant.resolution,
+                "strategy": "last_blocks",
+                "learning_rate": 1e-4,
+                "backbone_lr_mult": 0.1,
+                "weight_decay": 0.05,
+                "warmup_ratio": 0.05,
+                "max_grad_norm": 1.0,
+                "flip_prob": 0.5,
+                "scale_min": 0.5,
+                "scale_max": 1.5,
+                "amp": True,
+                "workers": min(4, self._get_optimal_workers()),
+                "device": self._detect_device(),
+                "seed": 42,
+                "output_dir": "runs/eomt",
+            },
             "export": {"enabled": False},
             "roboflow": snapshot_roboflow_settings(integration_settings),
         }

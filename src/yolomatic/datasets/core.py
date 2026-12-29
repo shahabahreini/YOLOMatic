@@ -830,7 +830,7 @@ def _link_or_copy(source: Path, target: Path) -> None:
 def prepared_format_for_family(family: str | None, task: str | None = None) -> str:
     """Return the dataset format a model family expects for a given task.
 
-    - Detectron2 always trains from COCO instance annotations.
+    - Detectron2 and EoMT train from COCO instance annotations.
     - RF-DETR detection/segmentation train from YOLO (the rfdetr library also
       auto-detects COCO), but RF-DETR **pose** (RFDETRKeypointPreview) only
       accepts COCO keypoint JSON.
@@ -839,11 +839,21 @@ def prepared_format_for_family(family: str | None, task: str | None = None) -> s
     fam = (family or "").strip().lower()
     task_norm = (task or "").strip().lower()
     is_pose = task_norm in {"pose", "keypoint", "keypoints"}
-    if fam.startswith("detectron2"):
+    if fam.startswith(("detectron2", "eomt")):
         return "coco"
     if fam.startswith("rfdetr") or fam.startswith("rf-detr"):
         return "coco" if is_pose else "yolo"
     return "yolo"
+
+
+def dense_masks_dir(dataset_path: str | Path) -> str | None:
+    """Name of the mask folder when ``data.yaml`` declares dense semantic masks."""
+    for name in ("data.yaml", "dataset.yaml"):
+        yaml_path = Path(dataset_path) / name
+        if yaml_path.exists():
+            value = _read_yaml(yaml_path).get("masks_dir")
+            return str(value) if value else None
+    return None
 
 
 def prepare_dataset_for_family(dataset_path: str | Path, family: str, *, task: str | None = None) -> dict[str, Any]:
@@ -862,7 +872,10 @@ def prepare_dataset_for_family(dataset_path: str | Path, family: str, *, task: s
             task=summary.task,
             suggested_fix="Add a YOLO data.yaml or COCO annotations JSON file.",
         )
-    if summary.format == prepared_format or summary.format == "mixed":
+    if family.lower().startswith("eomt") and task == "semantic" and dense_masks_dir(source):
+        # Dense mask PNGs are already per-pixel targets; there are no polygons to convert.
+        prepared_format = "semantic_masks"
+    if summary.format in {prepared_format, "mixed"} or prepared_format == "semantic_masks":
         prepared_dir = source
     else:
         prepared_dir = _cache_dir(source, family_key, prepared_format)

@@ -515,6 +515,8 @@ class MenuRenderer:
         mapping = {
             "detectron2-seg": "detectron2-seg",
             "detectron2": "detectron2",
+            "eomt-seg": "eomt-seg",
+            "eomt-sem": "eomt-sem",
             "rfdetr-seg": "rfdetr-seg",
             "rfdetr": "rfdetr",
             "yolo26-sem": "yolo26-sem",
@@ -595,7 +597,7 @@ class MenuRenderer:
                 )
             return chart
 
-        mAP_keys = ["mAPval 50-95", "mAPval box 50-95"]
+        mAP_keys = ["mAPval 50-95", "mAPval box 50-95", "mAPmask 50-95"]
         param_keys = ["params (M)"]
 
         map_chart = _build_chart("mAP 50-95", mAP_keys, "green", "")

@@ -298,6 +298,23 @@ def import_sam_transformers() -> Any:
         ) from error
 
 
+def import_eomt_transformers() -> Any:
+    """Import transformers, validating that the EoMT-DINOv3 model class is present."""
+    try:
+        import_module_or_raise("accelerate")
+        mod = import_module_or_raise("transformers")
+        if not hasattr(mod, "EomtDinov3ForUniversalSegmentation"):
+            raise MLDependencyError(
+                "The installed transformers version does not include EomtDinov3ForUniversalSegmentation."
+            )
+        return mod
+    except MLDependencyError as error:
+        raise MLDependencyError(
+            f"{error}\nEoMT requires transformers>=5.8 and accelerate>=0.26. "
+            + extra_install_hint("eomt")
+        ) from error
+
+
 def import_cv2() -> Any:
     """Import OpenCV once at a time, recovering a known partial-import state.
 

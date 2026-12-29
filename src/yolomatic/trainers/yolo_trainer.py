@@ -551,6 +551,11 @@ def main() -> CommandResult:
             from yolomatic.trainers.detectron2_trainer import main as detectron2_main
 
             return coerce_result(detectron2_main(config_file))
+        if config.get("settings", {}).get("model_family") == "eomt":
+            console.print("\n[bold green]Routing EoMT configuration to EoMT trainer...[/bold green]")
+            from yolomatic.trainers.eomt_trainer import main as eomt_main
+
+            return coerce_result(eomt_main(config_file))
         if config.get("settings", {}).get("model_family") == "sam3.1":
             console.print(
                 "\n[bold green]Routing SAM 3.1 configuration to SAM trainer...[/bold green]"

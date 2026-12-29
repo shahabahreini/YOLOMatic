@@ -1,4 +1,5 @@
 from yolomatic.models.detectron2 import detectron2_table_rows
+from yolomatic.models.eomt import eomt_table_rows
 from yolomatic.models.rfdetr import rfdetr_table_rows
 from yolomatic.models.sam import sam_table_rows
 
@@ -6,6 +7,8 @@ model_data_dict = {
     "detectron2": detectron2_table_rows("detection"),
     "detectron2-seg": detectron2_table_rows("segmentation"),
     "sam3.1": sam_table_rows(),
+    "eomt-seg": eomt_table_rows("segmentation"),
+    "eomt-sem": eomt_table_rows("semantic"),
     "rfdetr": rfdetr_table_rows("detection"),
     "rfdetr-seg": rfdetr_table_rows("segmentation"),
     "rfdetr-pose": rfdetr_table_rows("pose"),

@@ -56,6 +56,30 @@ MODEL_DESCRIPTIONS: dict[str, str] = {
             "  High-quality instance masks, zero-shot segmentation, "
             "annotation generation for new domains"
         ),
+        "eomt-seg": (
+            "[bold cyan]EoMT-L Instance[/bold cyan]  [green]● DINOv3 ViT-L segmentation[/green]\n\n"
+            "[bold]Architecture[/bold]\n"
+            "  • Encoder-only Mask Transformer (CVPR 2025) on a DINOv3 ViT-L/16\n"
+            "  • 200 object queries, no separate decoder, no NMS\n\n"
+            "[bold]Benchmarks[/bold]  [dim](COCO val2017, mask mAP)[/dim]\n"
+            "  • 45.9 at 640px  →  49.9 at 1280px\n"
+            "  • Params: 315M\n\n"
+            "[bold]Training[/bold]\n"
+            "  Needs polygon or COCO mask labels. By default only the last 4 blocks "
+            "and the heads train, which used about 9 GB for one 640px image. "
+            "1280px needs far more.\n\n"
+            "[dim]Install the 'eomt' extra. Weights are published as MIT but derive "
+            "from Meta's DINOv3, so the DINOv3 License applies too.[/dim]"
+        ),
+        "eomt-sem": (
+            "[bold cyan]EoMT-L Semantic[/bold cyan]  [green]● DINOv3 ViT-L per-pixel classes[/green]\n\n"
+            "The semantic version of EoMT: one mask per class, no separate objects.\n\n"
+            "[bold]Benchmark[/bold]  59.5 mIoU on ADE20K at 512px, 315M params\n\n"
+            "[bold]Training[/bold]\n"
+            "  Accepts polygon labels, COCO masks, or dense mask PNGs. Reports mIoU.\n\n"
+            "[dim]Install the 'eomt' extra. Weights are published as MIT but derive "
+            "from Meta's DINOv3, so the DINOv3 License applies too.[/dim]"
+        ),
         "detectron2-seg": (
             "[bold cyan]Detectron2 Segmentation[/bold cyan]  [green]● Optional native COCO masks[/green]\n\n"
             "Mask R-CNN instance segmentation with COCO annotations. YOLO polygon "

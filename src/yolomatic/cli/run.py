@@ -20,6 +20,7 @@ from ruamel.yaml import YAML
 from yolomatic.cli.result import EXIT_CANCELLED, CommandResult, CommandStatus, coerce_result
 from yolomatic.config.generator import (
     Detectron2ConfigGenerator,
+    EoMTConfigGenerator,
     RFDETRConfigGenerator,
     SAMConfigGenerator,
     YOLOConfigGenerator,
@@ -43,6 +44,7 @@ from yolomatic.models.data import model_data_dict
 # Model family descriptions — defined at module level to avoid rebuilding on every wizard entry
 from yolomatic.models.descriptions import MODEL_DESCRIPTIONS as _MODEL_DESCRIPTIONS  # noqa: E402
 from yolomatic.models.detectron2 import get_detectron2_variant, is_detectron2_model
+from yolomatic.models.eomt import get_eomt_variant, is_eomt_model
 from yolomatic.models.rfdetr import get_rfdetr_variant, is_rfdetr_model
 from yolomatic.models.sam import is_sam_model
 from yolomatic.ui.theme import CONSOLE
@@ -68,6 +70,7 @@ from yolomatic.utils.project import (
     list_config_files,
     list_dataset_directories,
     project_root,
+    read_eomt_metadata,
 )
 
 _CACHED_DATASETS = None
@@ -248,6 +251,18 @@ def display_configuration_summary(
                 "Task": config.get("settings", {}).get("task", "N/A"),
             }
         )
+    elif config.get("settings", {}).get("model_family") == "eomt":
+        training = config.get("training", {})
+        fields.update(
+            {
+                "Batch Size": training.get("batch_size", "N/A"),
+                "Grad Accum": training.get("grad_accum_steps", "N/A"),
+                "Epochs": training.get("epochs", "N/A"),
+                "Input Size": training.get("input_size", "N/A"),
+                "Strategy": training.get("strategy", "N/A"),
+                "Task": config.get("settings", {}).get("task", "N/A"),
+            }
+        )
     elif is_rfdetr_model(str(model_choice)):
         training = config.get("training", {})
         fields.update(
@@ -292,7 +307,7 @@ def dataset_path_rows_for_config(
     model_choice: str, config: dict[str, Any]
 ) -> list[list[str]]:
     """Return summary path rows for each supported config schema."""
-    if is_detectron2_model(str(model_choice)):
+    if is_detectron2_model(str(model_choice)) or config.get("settings", {}).get("model_family") == "eomt":
         splits = config.get("dataset", {}).get("splits", {})
 
         def _split_path(split_name: str, key: str) -> str:
@@ -850,6 +865,9 @@ def select_finetune_strategy(
 
 def infer_finetune_profile_model(candidate: FineTuneCandidate) -> str:
     normalized = candidate.display_name.lower()
+    eomt = read_eomt_metadata(candidate.weight_path) if candidate.weight_path else None
+    if eomt:
+        return str(eomt["model_type"])
     if is_rfdetr_source(candidate.source):
         if "keypoint" in normalized or "pose" in normalized:
             return "RF-DETR-Keypoint"
@@ -959,6 +977,11 @@ def update_config(
         generator.extract_dataset_info()
         profile_context = None
         profile_selection = None
+    elif is_eomt_model(model_choice):
+        generator = EoMTConfigGenerator(str(dataset_path))
+        generator.extract_dataset_info()
+        profile_context = None
+        profile_selection = None
     elif is_sam_model(model_choice):
         generator = SAMConfigGenerator(str(dataset_path))
         generator.extract_dataset_info()
@@ -980,14 +1003,18 @@ def update_config(
     dataset_type = generator.dataset_info.get("task_type", "unknown")
     model_task_source = finetune_source or model_choice
     inferred_model_task = (
-        "segmentation"
+        get_eomt_variant(model_choice).task
+        if is_eomt_model(model_choice)
+        else "segmentation"
         if is_rfdetr_model(model_choice) and "-seg-" in model_choice.lower()
         else "segmentation"
         if is_detectron2_model(model_choice) and get_detectron2_variant(model_choice).task == "segmentation"
         else infer_ultralytics_task_from_name(model_task_source)
     )
     is_seg_model = (
-        inferred_model_task == "segmentation" or "-seg" in model_choice.lower()
+        inferred_model_task == "segmentation"
+        or "-seg" in model_choice.lower()
+        or is_eomt_model(model_choice)  # its semantic variant cannot learn from boxes either
     )
     # A "-sem" model consumes exactly the polygon labels a segmentation dataset
     # carries — Ultralytics rasterizes them into dense targets — so it must not be
@@ -1073,7 +1100,9 @@ def update_config(
             model_kind = "semantic segmentation"
             detected_label_format = "Semantic segmentation (data.yaml declares task: semantic)"
             expected_by_model = f"Labels for a {inferred_model_task} model"
-            recommended_model = f"{_base_model_name(model_choice)}-sem"
+            recommended_model = (
+                "EoMT-L-512-sem" if is_eomt_model(model_choice) else f"{_base_model_name(model_choice)}-sem"
+            )
             summary = (
                 f"[yellow]This dataset is built for semantic segmentation.[/yellow] "
                 f"[cyan]{dataset_name}[/cyan] declares [bold]task: semantic[/bold], meaning its "
@@ -1114,7 +1143,7 @@ def update_config(
             model_kind = "segmentation"
             detected_label_format = "Bounding boxes (5 values per line)"
             expected_by_model = "Segmentation polygons (7+ odd values per line)"
-            recommended_model = _base_model_name(model_choice)
+            recommended_model = "YOLO26m" if is_eomt_model(model_choice) else _base_model_name(model_choice)
             summary = (
                 f"[yellow]Your model expects polygons, but your labels are boxes.[/yellow] "
                 f"[bold]{model_choice}[/bold] is a segmentation model — its mask head "
@@ -1133,8 +1162,8 @@ def update_config(
             )
             change_model_detail = (
                 "[bold green]Go back and pick the detection variant.[/bold green]  [dim](recommended)[/dim]\n\n"
-                f"• Recommended: [green]{recommended_model}[/green] — same family, "
-                "drops the mask head so it works on box labels as-is.\n"
+                f"• Recommended: [green]{recommended_model}[/green] — "
+                "a detection model that works on box labels as-is.\n"
                 "• Any non-seg variant works on your current labels without "
                 "any dataset changes.\n"
                 "• Fastest path when your labels are already boxes."
@@ -1245,7 +1274,7 @@ def update_config(
             return False
         # Continue with "Continue Anyway"
 
-    if is_detectron2_model(model_choice) or is_rfdetr_model(model_choice):
+    if is_detectron2_model(model_choice) or is_rfdetr_model(model_choice) or is_eomt_model(model_choice):
         # RF-DETR and Detectron2 generate smart defaults, then expose a
         # task-filtered interactive parameter page so users can tune the
         # parameters that actually apply to the selected model and task.
@@ -1253,11 +1282,15 @@ def update_config(
             family = "detectron2"
             task = get_detectron2_variant(model_choice).task
             flow_title = "Detectron2 Configuration"
+        elif is_eomt_model(model_choice):
+            family = "eomt"
+            task = get_eomt_variant(model_choice).task
+            flow_title = "EoMT Configuration"
         else:
             family = "rfdetr"
             task = get_rfdetr_variant(model_choice).task
             flow_title = "RF-DETR Configuration"
-        assert isinstance(generator, (Detectron2ConfigGenerator, RFDETRConfigGenerator))
+        assert isinstance(generator, (Detectron2ConfigGenerator, RFDETRConfigGenerator, EoMTConfigGenerator))
         config = generator.generate_config(
             model_choice,
             finetune_source=finetune_source,
@@ -1936,6 +1969,8 @@ def get_model_menu():
         "yolox",
         "[Segmentation]",
         "sam3.1",
+        "eomt-seg",
+        "eomt-sem",
         "detectron2-seg",
         "rfdetr-seg",
         "yolo26-sem",
