@@ -11,23 +11,28 @@ YOLOmatic works with standard YOLO folders, COCO JSON annotations, Labelbox NDJS
 
 ## Labelling Images
 
-If your images have no labels yet, we recommend [ZenLabel](https://superzenic.com/products/zenlabel). It is a desktop app
-from Superzenic that works on your own computer, like YOLOmatic does. It opens YOLO and COCO
-datasets, checks them, and exports the layouts below.
+If your images have no labels yet, we recommend [ZenLabel](https://superzenic.com/products/zenlabel),
+a desktop app that works on your own computer, like YOLOmatic does. It is a paid app
+with a 7-day trial.
 
-| You want to train | Draw in ZenLabel |
-|---|---|
-| Detection | Boxes |
-| Instance segmentation | Polygons, or brush masks converted to polygons |
-| Semantic segmentation | Polygons. YOLOmatic builds the masks from them |
-| Pose | Keypoints |
+ZenLabel opens and exports these formats:
 
-Then export the dataset as YOLO, or as COCO for Detectron2 and SAM 3, and put it in `datasets/`.
+| You want to train | Draw in ZenLabel | Export as |
+|---|---|---|
+| Detection | Boxes | YOLO detection or COCO detection |
+| Instance segmentation | Polygons, or brush masks converted to polygons | YOLO segmentation or COCO polygons |
+| Semantic segmentation | Polygons. YOLOmatic builds the masks from them | YOLO segmentation |
+| Pose | Keypoints | YOLO pose |
 
-ZenLabel is a paid app with a 7-day trial. Its [product page](https://superzenic.com/products/zenlabel)
-says it does not handle semantic mask images or COCO RLE (checked December 2026). If your
-labels are already in one of those, or in a Labelbox or Ultralytics NDJSON file, load
-them into YOLOmatic directly.
+Put the exported folder in `datasets/`. What to do next depends on the format:
+
+- **YOLO** exports keep your train, validation and test splits, so you can train on them right away.
+- **COCO** exports are one `annotations.json` for all images. Run **Prepare / Split Dataset**
+  before training. This needs a YOLOmatic version after 7.0.2.
+
+ZenLabel also exports YOLO oriented boxes, which YOLOmatic does not train. It does not read
+semantic mask images, COCO RLE or NDJSON. Load Labelbox and Ultralytics NDJSON files into
+YOLOmatic directly.
 
 Any tool that exports YOLO or COCO works as well.
 

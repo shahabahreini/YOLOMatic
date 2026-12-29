@@ -355,6 +355,10 @@ def find_coco_annotation_files(dataset_path: str | Path) -> dict[str, Path]:
         text = path.name.lower()
         split = "val" if "valid" in text or "val" in text else "test" if "test" in text else "train"
         found.setdefault(split, path)
+    # One unsplit file: ZenLabel's COCO export, and our own converter without a split.
+    unsplit = root / "annotations.json"
+    if not found and unsplit.is_file() and not (root / "data.yaml").exists() and not (root / "labels").is_dir():
+        found["train"] = unsplit
     return found
 
 

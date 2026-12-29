@@ -204,9 +204,9 @@ folder are recognised. Split them with `yolomatic prepare` before training.
 
 ### Which tool should I use to label images?
 
-We recommend [ZenLabel](https://superzenic.com/products/zenlabel), a desktop app that works on your own computer. It reads and exports
-the YOLO and COCO layouts that YOLOmatic trains on, for boxes, polygons and keypoints. It
-is a paid app with a 7-day trial. Any other tool that exports YOLO, COCO or a supported
+We recommend [ZenLabel](https://superzenic.com/products/zenlabel), a desktop app that works on your own computer. It opens and
+exports YOLO boxes, polygons and keypoints, and COCO boxes and polygons. It is a paid app
+with a 7-day trial. Any other tool that exports YOLO, COCO or a supported
 NDJSON file works too. See [Labelling images](guides/datasets.md#labelling-images).
 
 ### Can YOLOmatic convert Labelbox NDJSON?

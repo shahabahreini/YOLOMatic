@@ -20,6 +20,7 @@
 ### Fixed
 - The export step after YOLO training failed with current Ultralytics because generated configs set `optimize: true`, which ONNX export rejects. Unsupported options are now left out with a message.
 - AI recommendations no longer suggest `label_smoothing`, which Ultralytics removed.
+- COCO datasets with a single `annotations.json`, as exported by ZenLabel and by YOLOmatic's own converter without a split, are now recognised.
 - `--help` works for `benchmark`, `augment`, `convert` and `sam`. Without a terminal, wizard commands exit with code 2 and a short message instead of a traceback.
 - All three SAM modes (text, boxes and segment everything) failed on every image with current Transformers. Text mode now also saves each concept as its own class.
 - The SAM sign-in help names `hf auth login`, which replaced `huggingface-cli login`.

@@ -99,7 +99,8 @@ supported. The TUI detects common CUDA/PyTorch mismatches.
 ### Which annotation tool works with YOLOmatic?
 
 The docs recommend ZenLabel (https://superzenic.com/products/zenlabel), a paid
-desktop app with a 7-day trial that opens and exports YOLO and COCO datasets. Any
+desktop app with a 7-day trial. It opens and
+exports YOLO detection, segmentation and pose, and COCO detection and polygons. Any
 tool that exports YOLO or COCO works.
 
 ### Can YOLOmatic convert Labelbox NDJSON?

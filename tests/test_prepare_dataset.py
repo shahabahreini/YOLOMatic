@@ -12,7 +12,7 @@ import numpy as np
 import yaml
 
 from yolomatic.cli.prepare_dataset import _discover_ndjson_files
-from yolomatic.datasets.core import DatasetValidationError
+from yolomatic.datasets.core import DatasetValidationError, detect_dataset_format
 from yolomatic.datasets.prepare import (
     Annotation,
     ImageRecord,
@@ -1068,6 +1068,32 @@ class SplitDiscoveryTest(unittest.TestCase):
         self.assertEqual(len(records[0].annotations), 1)
         self.assertEqual(records[0].annotations[0].bbox, [0.2, 0.2, 0.2, 0.2])
         self.assertTrue(any("degenerate COCO bbox" in w for w in warnings))
+
+    def test_single_root_annotations_json_is_a_coco_dataset(self) -> None:
+        # The layout ZenLabel exports, and convert_ndjson without a split.
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "source"
+            images = []
+            for index in range(3):
+                name = f"train/{index}.jpg"
+                target = source / "images" / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                cv2.imwrite(str(target), np.zeros((80, 100, 3), dtype=np.uint8))
+                images.append({"id": index, "file_name": name, "width": 100, "height": 80})
+            (source / "annotations.json").write_text(json.dumps({
+                "images": images,
+                "annotations": [
+                    {"id": i, "image_id": i, "category_id": 0, "bbox": [10, 10, 20, 20], "area": 400, "iscrowd": 0}
+                    for i in range(3)
+                ],
+                "categories": [{"id": 0, "name": "cat"}],
+            }))
+            stats = prepare_dataset(PrepareDatasetConfig(source_path=source, output_root=Path(tmp) / "out"))
+            self.assertEqual((stats.source_format, stats.total_images, stats.total_annotations), ("coco", 3, 3))
+
+            # A stray annotations.json never turns a YOLO dataset into a mixed one.
+            (source / "labels").mkdir()
+            self.assertEqual(detect_dataset_format(source), "yolo")
 
 
 if __name__ == "__main__":
