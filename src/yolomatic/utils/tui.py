@@ -522,7 +522,6 @@ class MenuRenderer:
             "yolo26-sem": "yolo26-sem",
             "yolo26-seg": "yolo26-seg",
             "yolo26": "yolo26",
-            "yolov12-seg": "yolov12-seg",
             "yolov12": "yolov12",
             "yolov11-seg": "yolov11-seg",
             "yolov11": "yolov11",
@@ -600,7 +599,11 @@ class MenuRenderer:
         mAP_keys = ["mAPval 50-95", "mAPval box 50-95", "mAPmask 50-95"]
         param_keys = ["params (M)"]
 
-        map_chart = _build_chart("mAP 50-95", mAP_keys, "green", "")
+        map_chart = (
+            _build_chart("mAP 50-95", mAP_keys, "green", "")
+            or _build_chart("mAP pose 50-95", ["mAPpose 50-95"], "green", "")
+            or _build_chart("mIoU", ["mIoU"], "green", "")
+        )
         param_chart = _build_chart("Params (M)", param_keys, "cyan", "M")
 
         parts: list[RenderableType] = []

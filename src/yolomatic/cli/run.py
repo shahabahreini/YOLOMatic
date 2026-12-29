@@ -1968,14 +1968,13 @@ def get_model_menu():
         "yolov8",
         "yolox",
         "[Segmentation]",
-        "sam3.1",
+        "sam3",
         "eomt-seg",
         "eomt-sem",
         "detectron2-seg",
         "rfdetr-seg",
         "yolo26-sem",
         "yolo26-seg",
-        "yolov12-seg",
         "yolov11-seg",
         "yolov9-seg",
         "yolov8-seg",
@@ -2046,7 +2045,7 @@ SUBCOMMANDS: dict[str, tuple[str, str]] = {
     "augment": ("yolomatic.cli.augment", "Offline Albumentations augmentation."),
     "prepare": ("yolomatic.cli.prepare_dataset", "Validate, convert and split a dataset."),
     "convert": ("yolomatic.cli.convert_ndjson", "Convert NDJSON exports to YOLO/COCO."),
-    "sam": ("yolomatic.cli.sam_predict", "SAM 3.1 segmentation."),
+    "sam": ("yolomatic.cli.sam_predict", "SAM 3 segmentation."),
     "upload": ("yolomatic.cli.upload", "Upload trained weights to Roboflow."),
     "upload-dataset": ("yolomatic.cli.upload_dataset", "Upload a dataset to Roboflow."),
     "tensorboard": ("yolomatic.cli.tensorboard_launcher", "Launch TensorBoard (--port, --logdir)."),
@@ -3275,13 +3274,13 @@ def _main_loop_iteration():
                     "strengths and failure cases — works for both detection and segmentation."
                 ),
                 "SAM Segment": (
-                    "Run SAM 3.1 (Meta's Segment Anything Model) inference on images.\n\n"
+                    "Run SAM 3 (Meta's Segment Anything Model) inference on images.\n\n"
                     "Three modes: Auto (segment everything without prompts), "
                     "Text-prompted (open-vocabulary concept labels), "
                     "and Box-prompted (use YOLO detection .txt files as SAM prompts).\n\n"
                     "Outputs PNG overlays, COCO JSON annotations, and YOLO .txt files.\n\n"
                     "[dim]Requires a HuggingFace account and Meta's terms agreement "
-                    "at huggingface.co/facebook/sam3.1[/dim]"
+                    "at huggingface.co/facebook/sam3[/dim]"
                 ),
                 "Combine Datasets": (
                     "Merge several YOLO datasets into a unified one — class names are "

@@ -575,13 +575,13 @@ class BaseConfigGenerator:
         is_pose = normalized.endswith("-pose")
         # Ordered list of (prefix, base_key, seg_key, pose_key, sem_key). The first
         # prefix to match wins, so longer/more specific prefixes come first.
-        # ``pose_key``/``sem_key`` are None for families without official weights
+        # ``seg_key``/``pose_key``/``sem_key`` are None for families without official weights
         # (they fall back to the raw name so a missing key surfaces instead of
         # mis-mapping). Only YOLO26 ships semantic-segmentation weights.
         prefixes = (
             ("yolo26", "yolo26", "yolo26-seg", "yolo26-pose", "yolo26-sem"),
-            ("yolov12", "yolov12", "yolov12-seg", None, None),
-            ("yolo12", "yolov12", "yolov12-seg", None, None),
+            ("yolov12", "yolov12", None, None, None),
+            ("yolo12", "yolov12", None, None, None),
             ("yolov11", "yolov11", "yolov11-seg", "yolov11-pose", None),
             ("yolo11", "yolov11", "yolov11-seg", "yolov11-pose", None),
             ("yolov10", "yolov10", "yolov10", None, None),
@@ -596,7 +596,7 @@ class BaseConfigGenerator:
                 if is_sem:
                     return sem_key or normalized
                 if is_seg:
-                    return seg_key
+                    return seg_key or normalized
                 return base_key
         return normalized
 
@@ -1332,10 +1332,10 @@ class YOLOConfigGenerator(BaseConfigGenerator):
 
 
 class SAMConfigGenerator(BaseConfigGenerator):
-    """Generates YAML training config for SAM 3.1 fine-tuning."""
+    """Generates YAML training config for SAM 3 fine-tuning."""
 
     _DEFAULTS: dict[str, Any] = {
-        "base_model": "facebook/sam3.1",
+        "base_model": "facebook/sam3",
         "freeze_image_encoder": True,
         "fine_tune_strategy": "decoder_only",
         "epochs": 10,
@@ -1350,7 +1350,7 @@ class SAMConfigGenerator(BaseConfigGenerator):
 
     def generate_config(
         self,
-        model_choice: str = "SAM 3.1",
+        model_choice: str = "SAM 3",
         finetune_source: str | None = None,
     ) -> dict[str, Any]:
         from datetime import datetime
@@ -1361,7 +1361,7 @@ class SAMConfigGenerator(BaseConfigGenerator):
         self.extract_dataset_info()
 
         base_model = finetune_source or variant.hf_model_id
-        run_name = f"sam3.1_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
+        run_name = f"sam3_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
 
         training_keys = (
             "epochs", "batch_size", "learning_rate", "weight_decay",

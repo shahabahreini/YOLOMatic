@@ -249,7 +249,7 @@ def import_rfdetr_model_class(class_name: str) -> Any:
         return getattr(rfdetr_module, class_name)
     except AttributeError as error:
         extra_hint = ""
-        if class_name in {"RFDETRXLarge", "RFDETR2XLarge"}:
+        if class_name in {"RFDETRAtto", "RFDETRFemto", "RFDETRPico", "RFDETRXLarge", "RFDETR2XLarge"}:
             extra_hint = " Plus detection models require the `rfdetr[plus]` extra."
         elif class_name == "RFDETRKeypointPreview":
             extra_hint = (
@@ -288,12 +288,12 @@ def import_sam_transformers() -> Any:
         if not hasattr(mod, "Sam3TrackerModel"):
             raise MLDependencyError(
                 "The installed transformers version does not include Sam3TrackerModel. "
-                "SAM 3.1 requires transformers>=5.8. Run: uv sync"
+                "SAM 3 requires transformers>=5.8. Run: uv sync"
             )
         return mod
     except MLDependencyError as error:
         raise MLDependencyError(
-            f"{error}\nSAM 3.1 requires transformers>=5.8 and accelerate>=0.26. "
+            f"{error}\nSAM 3 requires transformers>=5.8 and accelerate>=0.26. "
             + extra_install_hint("sam")
         ) from error
 

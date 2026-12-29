@@ -558,7 +558,7 @@ def main() -> CommandResult:
             return coerce_result(eomt_main(config_file))
         if config.get("settings", {}).get("model_family") == "sam3.1":
             console.print(
-                "\n[bold green]Routing SAM 3.1 configuration to SAM trainer...[/bold green]"
+                "\n[bold green]Routing SAM 3 configuration to SAM trainer...[/bold green]"
             )
             from yolomatic.trainers.sam_trainer import main as sam_main
 
